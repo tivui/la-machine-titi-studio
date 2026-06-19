@@ -22,74 +22,94 @@
     </div>
   }
 
-  <!-- Custom themes grid -->
-  @if (!loading() && customThemes().length > 0) {
-    <section class="themes-section">
-      <p class="themes-section__label">Mes thèmes</p>
-      <div class="themes-grid">
-        @for (theme of customThemes(); track theme.id) {
-          <button class="theme-card" (click)="openTheme(theme.id)">
-            <!-- Cover image or emoji avatar -->
-            @if (themeImageUrls().get(theme.id)) {
-              <div class="theme-card__cover">
-                <img [src]="themeImageUrls().get(theme.id)" [alt]="theme.name" />
-              </div>
-            } @else {
-              <div class="theme-card__cover theme-card__cover--emoji">
-                <span>{{ theme.emoji }}</span>
-              </div>
-            }
+  @if (!loading()) {
 
-            <!-- Info -->
-            <div class="theme-card__body">
-              <p class="theme-card__name">{{ theme.name }}</p>
-              <p class="theme-card__meta">{{ choreoCount(theme.id) }} chorégraphie{{ choreoCount(theme.id) !== 1 ? 's' : '' }}</p>
-
-              <!-- Build badge -->
-              @if (buildStatus(theme.id)) {
-                <span class="theme-card__badge" [class.theme-card__badge--ready]="buildStatus(theme.id) === 'Prêt ✓'">
-                  {{ buildStatus(theme.id) }}
-                </span>
-              } @else if (hasBuild(theme.id)) {
-                <span class="theme-card__badge theme-card__badge--ready">Image dispo</span>
+    <!-- Mes thèmes (ChoreographyThemes avec image buildée) -->
+    @if (customThemes().length > 0) {
+      <section class="themes-section">
+        <p class="themes-section__label">Mes thèmes</p>
+        <div class="themes-grid">
+          @for (theme of customThemes(); track theme.id) {
+            <button class="theme-card" (click)="openTheme(theme.id)">
+              @if (themeImageUrls().get(theme.id)) {
+                <div class="theme-card__cover">
+                  <img [src]="themeImageUrls().get(theme.id)" [alt]="theme.name" />
+                </div>
+              } @else {
+                <div class="theme-card__cover theme-card__cover--emoji">
+                  <span>{{ theme.emoji }}</span>
+                </div>
               }
-            </div>
+              <div class="theme-card__body">
+                <p class="theme-card__name">{{ theme.name }}</p>
+                <p class="theme-card__meta">{{ choreoCount(theme.id) }} chorégraphie{{ choreoCount(theme.id) !== 1 ? 's' : '' }}</p>
+                @if (buildStatus(theme.id)) {
+                  <span class="theme-card__badge" [class.theme-card__badge--ready]="buildStatus(theme.id) === 'Prêt ✓'">
+                    {{ buildStatus(theme.id) }}
+                  </span>
+                } @else if (hasBuild(theme.id)) {
+                  <span class="theme-card__badge theme-card__badge--ready">Image dispo</span>
+                }
+              </div>
+            </button>
+          }
+        </div>
+      </section>
+    }
 
-            <!-- Arrow -->
-            <mat-icon class="theme-card__arrow">chevron_right</mat-icon>
-          </button>
-        }
+    <!-- Images sans thème éditeur (James Bond, SEB, etc.) -->
+    @if (orphanImages().length > 0) {
+      <section class="themes-section">
+        <p class="themes-section__label">Autres images</p>
+        <div class="image-list">
+          @for (img of orphanImages(); track img.id) {
+            <button class="image-row" (click)="flashImage(img.id)">
+              <div class="image-row__icon">
+                <mat-icon>developer_board</mat-icon>
+              </div>
+              <div class="image-row__body">
+                <p class="image-row__name">{{ img.name }}</p>
+                <p class="image-row__meta">{{ img.buildDate | date:'d MMM yyyy' }}</p>
+              </div>
+              <div class="image-row__right">
+                <span class="image-row__flash">
+                  <mat-icon>wifi</mat-icon>
+                  Flash
+                </span>
+              </div>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Firmware officiel -->
+    @if (originalImage()) {
+      <section class="themes-section">
+        <p class="themes-section__label">Firmware officiel</p>
+        <button class="original-card" (click)="flashOriginal()">
+          <div class="original-card__icon">
+            <mat-icon>bolt</mat-icon>
+          </div>
+          <div class="original-card__body">
+            <p class="original-card__name">La Machititine originale</p>
+            <p class="original-card__meta">Image officielle Paul Guyot</p>
+          </div>
+          <mat-icon class="original-card__arrow">chevron_right</mat-icon>
+        </button>
+      </section>
+    }
+
+    <!-- Empty state -->
+    @if (customThemes().length === 0 && orphanImages().length === 0 && !originalImage()) {
+      <div class="mobile-empty">
+        <mat-icon>library_music</mat-icon>
+        <p>Aucune image disponible</p>
+        <p class="mobile-empty__sub">Buildez une image depuis l'éditeur sur ordinateur</p>
       </div>
-    </section>
+    }
+
   }
 
-  <!-- Empty state -->
-  @if (!loading() && customThemes().length === 0) {
-    <div class="mobile-empty">
-      <mat-icon>library_music</mat-icon>
-      <p>Aucun thème personnalisé</p>
-      <p class="mobile-empty__sub">Créez des thèmes depuis l'éditeur sur ordinateur</p>
-    </div>
-  }
-
-  <!-- Original image -->
-  @if (originalImage()) {
-    <section class="themes-section">
-      <p class="themes-section__label">Firmware officiel</p>
-      <button class="original-card" (click)="flashOriginal()">
-        <div class="original-card__icon">
-          <mat-icon>bolt</mat-icon>
-        </div>
-        <div class="original-card__body">
-          <p class="original-card__name">La Machititine originale</p>
-          <p class="original-card__meta">Image officielle Paul Guyot</p>
-        </div>
-        <mat-icon class="original-card__arrow">chevron_right</mat-icon>
-      </button>
-    </section>
-  }
-
-  <!-- Bottom nav spacer -->
   <div class="bottom-spacer"></div>
-
 </div>

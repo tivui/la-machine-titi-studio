@@ -35,8 +35,20 @@ export class Library implements OnInit {
 
   loading       = this.service.loading;
   originalImage = computed(() => this.service.images().find(i => i.isOriginal));
-  customImages  = computed(() => this.service.images().filter(i => !i.isOriginal));
-  totalSounds   = computed(() => this.service.images().reduce((acc, img) => acc + img.sounds.filter(s => !s.isSystem).length, 0));
+
+  // Déduplique par nom (ou choreographyThemeId) : garde la plus récente par thème
+  customImages = computed(() => {
+    const all = this.service.images().filter(i => !i.isOriginal);
+    const byKey = new Map<string, typeof all[0]>();
+    for (const img of all) {
+      const key = img.choreographyThemeId ?? img.name;
+      const existing = byKey.get(key);
+      if (!existing || img.buildDate > existing.buildDate) byKey.set(key, img);
+    }
+    return [...byKey.values()].sort((a, b) => b.buildDate.getTime() - a.buildDate.getTime());
+  });
+
+  totalSounds = computed(() => this.service.images().reduce((acc, img) => acc + img.sounds.filter(s => !s.isSystem).length, 0));
 
   themes         = this.choreoSvc.themes;
   buildJobs      = this.buildSvc.jobs;
