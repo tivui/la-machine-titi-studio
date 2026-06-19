@@ -1,0 +1,103 @@
+<div class="mobile-page">
+
+  <!-- Header -->
+  <header class="detail-header">
+    <button class="detail-header__back" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    @if (theme()) {
+      <p class="detail-header__title">{{ theme()!.name }}</p>
+    }
+  </header>
+
+  @if (theme()) {
+    <!-- Hero -->
+    <div class="detail-hero">
+      @if (coverUrl()) {
+        <img class="detail-hero__img" [src]="coverUrl()" [alt]="theme()!.name" />
+        <div class="detail-hero__overlay">
+          <span class="detail-hero__emoji">{{ theme()!.emoji }}</span>
+          <p class="detail-hero__name">{{ theme()!.name }}</p>
+          <p class="detail-hero__count">{{ choreos().length }} chorégraphie{{ choreos().length !== 1 ? 's' : '' }}</p>
+        </div>
+      } @else {
+        <div class="detail-hero__empty">
+          <span class="detail-hero__emoji">{{ theme()!.emoji }}</span>
+          <p class="detail-hero__name">{{ theme()!.name }}</p>
+          <p class="detail-hero__count">{{ choreos().length }} chorégraphie{{ choreos().length !== 1 ? 's' : '' }}</p>
+        </div>
+      }
+    </div>
+
+    <!-- Build status -->
+    @if (latestJob() || latestImage()) {
+      <div class="detail-build-status">
+        @if (latestJob()) {
+          <div class="build-chip" [class.build-chip--ready]="latestJob()!.status === 'success'" [class.build-chip--error]="latestJob()!.status === 'failed'">
+            <mat-icon class="build-chip__icon">
+              @if (latestJob()!.status === 'success') { check_circle }
+              @else if (latestJob()!.status === 'failed') { error }
+              @else { pending }
+            </mat-icon>
+            {{ buildStatusLabel() }}
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Choreographies list -->
+    @if (choreos().length > 0) {
+      <section class="detail-section">
+        <p class="detail-section__label">Chorégraphies</p>
+        <div class="choreo-list">
+          @for (choreo of choreos(); track choreo.id) {
+            <div class="choreo-item">
+              <div class="choreo-item__icon">
+                <mat-icon>music_note</mat-icon>
+              </div>
+              <div class="choreo-item__body">
+                <p class="choreo-item__name">{{ choreo.name }}</p>
+                @if (choreo.mp3File) {
+                  <p class="choreo-item__file">{{ choreo.mp3File.replace('personal/', '') }}</p>
+                }
+              </div>
+              <div class="choreo-item__meta">
+                @if (choreo.mp3DurationMs) {
+                  <p class="choreo-item__duration">{{ formatDuration(choreo.mp3DurationMs) }}</p>
+                }
+                <p class="choreo-item__points">{{ choreo.servoPoints.length }} pts</p>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    } @else {
+      <div class="mobile-empty">
+        <mat-icon>music_off</mat-icon>
+        <p>Aucune chorégraphie</p>
+        <p class="mobile-empty__sub">Créez-en depuis l'éditeur sur ordinateur</p>
+      </div>
+    }
+
+    <!-- Flash CTA -->
+    @if (latestImage()) {
+      <div class="detail-flash-cta">
+        <div class="detail-flash-cta__info">
+          <p class="detail-flash-cta__title">Image disponible</p>
+          <p class="detail-flash-cta__meta">Dernière version buildée</p>
+        </div>
+        <button class="flash-btn" (click)="flashImage()">
+          <mat-icon>wifi</mat-icon>
+          Flash WiFi
+        </button>
+      </div>
+    }
+
+  } @else {
+    <div class="mobile-loading">
+      <mat-spinner diameter="32" />
+    </div>
+  }
+
+  <div class="bottom-spacer"></div>
+</div>

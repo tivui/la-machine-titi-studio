@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <!-- Background -->
+  <rect width="192" height="192" rx="38" fill="#FAB900"/>
+  <!-- Machine body -->
+  <rect x="40" y="64" width="112" height="76" rx="14" fill="#120F0A" opacity="0.90"/>
+  <!-- Body highlight -->
+  <rect x="48" y="72" width="96" height="60" rx="10" fill="white" opacity="0.10"/>
+  <!-- Button (La Machine signature) -->
+  <circle cx="96" cy="156" r="18" fill="#120F0A" opacity="0.90"/>
+  <circle cx="96" cy="156" r="12" fill="#FFC830"/>
+  <!-- Antenna -->
+  <rect x="88" y="30" width="16" height="38" rx="8" fill="#120F0A" opacity="0.90"/>
+  <circle cx="96" cy="26" r="8" fill="#120F0A" opacity="0.90"/>
+</svg>

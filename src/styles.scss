@@ -124,6 +124,15 @@ html, body {
 }
 .app-main { flex: 1; min-width: 0; overflow-y: auto; background: var(--bg-base); }
 
+// ─── Mobile Shell ─────────────────────────────────────────────────────────────
+.mobile-shell {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--bg-base);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 // ─── Typographie ──────────────────────────────────────────────────────────────
 .page-title {
   font-size: 1.5rem;

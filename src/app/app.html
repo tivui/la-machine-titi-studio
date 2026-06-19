@@ -14,12 +14,23 @@
 
   <!-- App principale une fois connecté -->
   <ng-template amplifySlot="authenticated" let-signOut="signOut">
-    <div class="app-shell">
-      <app-nav [signOut]="signOut" />
-      <main class="app-main">
+
+    @if (device.isMobile()) {
+      <!-- ── Mobile layout ────────────────────────────────────────── -->
+      <div class="mobile-shell">
         <router-outlet />
-      </main>
-    </div>
+        <app-bottom-nav [signOut]="signOut" />
+      </div>
+    } @else {
+      <!-- ── Desktop layout (inchangé) ─────────────────────────────── -->
+      <div class="app-shell">
+        <app-nav [signOut]="signOut" />
+        <main class="app-main">
+          <router-outlet />
+        </main>
+      </div>
+    }
+
   </ng-template>
 
 </amplify-authenticator>

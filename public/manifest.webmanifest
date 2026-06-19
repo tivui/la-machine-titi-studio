@@ -1,0 +1,28 @@
+{
+  "name": "La Machititine Studio",
+  "short_name": "La Machine",
+  "description": "Composer et flasher des chorégraphies servo pour La Machititine",
+  "theme_color": "#FAB900",
+  "background_color": "#F7F3EB",
+  "display": "standalone",
+  "start_url": "/mobile/themes",
+  "scope": "/",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["utilities"],
+  "orientation": "portrait"
+}
