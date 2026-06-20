@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "seed": "tsx scripts/seed-library.ts"
+    "seed": "tsx scripts/seed-library.ts",
+    "seed-prod": "tsx scripts/seed-prod.ts"
   },
   "prettier": {
     "printWidth": 100,
