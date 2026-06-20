@@ -25,7 +25,6 @@ import { LibraryService } from '../../library/services/library.service';
 import { ChoreographyService } from '../services/choreography.service';
 import { Choreography, ServoPoint } from '../models/choreography.model';
 import { toErlang } from '../utils/erlang-generator';
-import { AutoSensitivity, AUTO_PRESETS, generateAutoChoreography } from '../utils/auto-choreography';
 
 // ── Constantes canvas (CSS pixels) ────────────────────────────────────────────
 const RULER_H   = 28;
@@ -123,12 +122,6 @@ export class Editor implements AfterViewInit, OnDestroy {
   waveformData    = signal<Float32Array | null>(null);
   uploading       = signal(false);
 
-  // ── Proposition automatique de chorégraphie ────────────────────────────────
-  autoProposal     = signal<ServoPoint[] | null>(null);
-  autoSensitivity  = signal<AutoSensitivity>('normal');
-  readonly AUTO_MODES: AutoSensitivity[] = ['léger', 'normal', 'fort'];
-  private _autoBuffer: AudioBuffer | null = null; // buffer courant pour re-générer à la demande
-
   liveServoPos = computed(() => {
     const c = this.current();
     return c ? this.computeServoAt(c, this._playTimeMs()) : 0;
@@ -191,7 +184,6 @@ export class Editor implements AfterViewInit, OnDestroy {
       void this.selectedPointIds();
       void this._playTimeMs();
       void this.waveformData();
-      void this.autoProposal();
       requestAnimationFrame(() => this.drawCanvas());
     });
   }
@@ -324,8 +316,6 @@ export class Editor implements AfterViewInit, OnDestroy {
     this.flushPendingSave();
     this._currentId.set(id);
     this.selectedPointIds.set(new Set());
-    this.autoProposal.set(null);
-    this._autoBuffer = null;
     this.resetAudio();
     const mp3 = this.current()?.mp3File;
     if (mp3) this.loadAudioFromLibrary(mp3);
@@ -394,7 +384,6 @@ export class Editor implements AfterViewInit, OnDestroy {
         const decoded = await ctx.decodeAudioData(buf);
         this.audioChannels.set(decoded.numberOfChannels);
         this.waveformData.set(this.extractWaveform(decoded));
-        this.runAutoAnalysis(decoded);
       } catch { /* fichier non décodable */ } finally {
         await ctx.close();
       }
@@ -431,7 +420,6 @@ export class Editor implements AfterViewInit, OnDestroy {
       const reBuf = await reCtx.decodeAudioData(await mp3Blob.arrayBuffer());
       await reCtx.close();
       this.waveformData.set(this.extractWaveform(reBuf));
-      this.runAutoAnalysis(reBuf);
       this.patchCurrent(c => ({ ...c, mp3DurationMs: Math.round(reBuf.duration * 1000) }));
 
       this.snackBar.open(`"${outName}" — MP3 mono 44.1kHz prêt ✓`, undefined, { duration: 3000 });
@@ -531,9 +519,7 @@ export class Editor implements AfterViewInit, OnDestroy {
       this.audioChannels.set(1);
       this.localMp3Name.set(baseName);
       this.audioReady.set(true);
-      const uploadedBuf = await this.decodeBlob(mp3Blob);
-      this.waveformData.set(this.extractWaveform(uploadedBuf));
-      this.runAutoAnalysis(uploadedBuf);
+      this.waveformData.set(this.extractWaveform(await this.decodeBlob(mp3Blob)));
 
       this.snackBar.open(`"${baseName}" — MP3 mono 44.1kHz importé ✓`, undefined, { duration: 3500 });
 
@@ -790,7 +776,6 @@ export class Editor implements AfterViewInit, OnDestroy {
     this.drawAudioTrack(ctx, c, cssW, tX);
     this.drawServoBackground(ctx, cssW, pY);
     if (c) { this.drawServoPath(ctx, c, tX, pY); this.drawServoPoints(ctx, c, tX, pY); }
-    this.drawGhostProposal(ctx, tX, pY);
     this.drawPlayCursor(ctx, tX);
     this.drawRectSel(ctx);
     ctx.restore();
@@ -956,44 +941,6 @@ export class Editor implements AfterViewInit, OnDestroy {
     ctx.setLineDash([]);
   }
 
-  private drawGhostProposal(
-    ctx: CanvasRenderingContext2D,
-    tX: (ms: number) => number,
-    pY: (pos: number) => number,
-  ): void {
-    const pts = this.autoProposal();
-    if (!pts || pts.length === 0) return;
-
-    const sorted = [...pts].sort((a, b) => a.timeMs - b.timeMs);
-
-    // Path fantôme (pointillés verts)
-    ctx.save();
-    ctx.strokeStyle = 'rgba(21,122,58,0.40)';
-    ctx.lineWidth   = 1.5;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    let prevPos = 0;
-    sorted.forEach((sp, i) => {
-      const sx = tX(sp.timeMs), ex = tX(sp.timeMs + sp.durationMs);
-      if (i === 0) { ctx.moveTo(tX(0), pY(0)); ctx.lineTo(sx, pY(prevPos)); }
-      else ctx.lineTo(sx, pY(prevPos));
-      ctx.lineTo(ex, pY(sp.position));
-      prevPos = sp.position;
-    });
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Points fantômes (cercles verts semi-transparents)
-    for (const sp of sorted) {
-      const x = tX(sp.timeMs), y = pY(sp.position);
-      ctx.fillStyle   = 'rgba(21,122,58,0.55)';
-      ctx.strokeStyle = 'rgba(21,122,58,0.25)';
-      ctx.lineWidth   = 1;
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    ctx.restore();
-  }
-
   private drawPlayCursor(ctx: CanvasRenderingContext2D, tX: (ms: number) => number): void {
     const t         = this._playTimeMs();
     const isPlaying = this._playing();
@@ -1084,7 +1031,6 @@ export class Editor implements AfterViewInit, OnDestroy {
         if (abort.signal.aborted) return;
         this.audioChannels.set(decoded.numberOfChannels);
         this.waveformData.set(this.extractWaveform(decoded));
-        this.runAutoAnalysis(decoded);
       } catch {
         // CORS ou réseau — la forme d'onde n'est pas affichée, l'audio est toujours lisible
       }
@@ -1126,35 +1072,6 @@ export class Editor implements AfterViewInit, OnDestroy {
       if (Math.hypot(x - tX(sp.timeMs), y - pY(sp.position)) < DRAG_R) return sp;
     }
     return null;
-  }
-
-  // ── Proposition automatique ───────────────────────────────────────────────────
-
-  private runAutoAnalysis(buffer: AudioBuffer): void {
-    this._autoBuffer = buffer;
-    const pts = generateAutoChoreography(buffer, AUTO_PRESETS[this.autoSensitivity()]);
-    this.autoProposal.set(pts.length > 0 ? pts : null);
-  }
-
-  changeAutoSensitivity(mode: AutoSensitivity): void {
-    this.autoSensitivity.set(mode);
-    if (this._autoBuffer) {
-      const pts = generateAutoChoreography(this._autoBuffer, AUTO_PRESETS[mode]);
-      this.autoProposal.set(pts.length > 0 ? pts : null);
-    }
-  }
-
-  applyProposal(): void {
-    const pts = this.autoProposal();
-    if (!pts) return;
-    this.patchCurrent(c => ({ ...c, servoPoints: pts }));
-    this.autoProposal.set(null);
-    this.selectedPointIds.set(new Set());
-  }
-
-  discardProposal(): void {
-    this.autoProposal.set(null);
-    this._autoBuffer = null;
   }
 
   // ── Export ────────────────────────────────────────────────────────────────────

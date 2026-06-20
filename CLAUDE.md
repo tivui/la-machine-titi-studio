@@ -43,7 +43,8 @@ src/app/
       flash/flash.ts                ← Web Serial, simulation flash
 amplify/
   backend.ts / auth/ / data/ / storage/
-scripts/seed-library.ts             ← npm run seed (tsx)
+scripts/seed-library.ts             ← npm run seed (tsx, sandbox)
+scripts/seed-prod.ts                ← npm run seed-prod (tsx, production)
 src/styles.scss                     ← design system global
 ```
 
@@ -655,6 +656,10 @@ Palette de base : `mat.$orange-palette` (la plus proche du jaune La Machine).
 | BuildJob bloqué à `queued` | GitHub Actions a échoué avant de pouvoir updater le statut | Mutation AppSync manuelle : `updateBuildJob(input: {id, status: "failed"})` |
 | Flash button absent après build success | Library ne se recharge pas automatiquement | BuildService.startPolling() appelle `libraryService.reload()` quand un job passe à `success` |
 | Firmware sans sons système | `choreographies.json` remplacé et non mergé | `jq -s '.[0] * .[1]'` original + custom dans le workflow |
+| Firmware avec choreos d'un autre thème | Des choreos custom (ex: PSG) committées dans `choreographies.json` sur `custom/mes_sons` polluent tous les builds suivants | Supprimer les clés custom de `choreographies.json` (seuls les scénarios originaux Paul Guyot doivent y rester) |
+| `curl -sf` exit code 22 dans le workflow | UUID sans guillemets dans une query GraphQL inline (`eq:\($tid)` → token invalide → HTTP 400) | Utiliser des variables GraphQL : `'{query:"query L($tid:ID){...eq:$tid...}", variables:{tid:$tid}}'` |
+| Script shell échoue avec `Syntax error: redirection unexpected` | Container `erlang:28` exécute les scripts avec `/bin/sh` (dash), qui ne supporte pas `<<<` | Ajouter `defaults: run: shell: bash` au niveau du job |
+| Son absent du firmware buildé | `mp3File` vide dans la chorégraphie — `toErlang()` n'émet pas `{mp3,...}` | Le bouton ☁ upload-btn pulse en rouge et une bannière d'avertissement s'affiche si `localMp3Name` est renseigné mais `mp3File` vide |
 
 ---
 
@@ -667,8 +672,11 @@ npx amplify sandbox
 # Démarrer le frontend
 ng serve
 
-# Seed la base de données
+# Seed la base de données (sandbox)
 npm run seed
+
+# Seed la production (upload sons S3 + création enregistrements DynamoDB)
+npm run seed-prod
 ```
 
 **Flash ESP32** : page `/flash` dans l'app (Web Serial API, Chrome/Edge). Sélectionner l'image dans la Library → bouton Flash → choisir le port COM.
