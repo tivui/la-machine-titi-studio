@@ -360,6 +360,37 @@
           }
         </div>
 
+        <!-- ── Proposition automatique de chorégraphie ─────────────────── -->
+        @if (autoProposal(); as pts) {
+          <div class="auto-proposal-bar">
+            <div class="auto-proposal-bar__left">
+              <span class="auto-proposal-bar__icon">✨</span>
+              <span class="auto-proposal-bar__count">
+                {{ pts.length }} points proposés
+              </span>
+              <span class="auto-proposal-bar__hint">
+                {{ current()!.servoPoints.length > 0 ? '(remplace ' + current()!.servoPoints.length + ' existants)' : '' }}
+              </span>
+            </div>
+            <div class="auto-proposal-bar__modes">
+              @for (mode of AUTO_MODES; track mode) {
+                <button class="mode-btn" [class.mode-btn--active]="autoSensitivity() === mode"
+                        (click)="changeAutoSensitivity(mode)">{{ mode }}</button>
+              }
+            </div>
+            <div class="auto-proposal-bar__actions">
+              <button mat-flat-button class="proposal-apply-btn" (click)="applyProposal()">
+                <mat-icon>check</mat-icon>
+                Appliquer
+              </button>
+              <button mat-icon-button class="proposal-discard-btn" (click)="discardProposal()"
+                      matTooltip="Ignorer la proposition">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+
         <!-- ── Panneau détail : 1 point ou multi-sélection ─────────────── -->
         @if (selectedPoints().length > 0) {
           <div class="detail-panel card-surface">

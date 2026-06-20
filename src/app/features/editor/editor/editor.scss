@@ -920,3 +920,103 @@
   &:hover { color: var(--yellow-dk) !important; background: rgba(250,185,0,0.08) !important; }
   &[disabled] { opacity: 0.3 !important; }
 }
+
+// ── Barre de proposition automatique ──────────────────────────────────────────
+
+.auto-proposal-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(21, 122, 58, 0.07);
+  border: 1px solid rgba(21, 122, 58, 0.20);
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__icon {
+    font-size: 16px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  &__count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    white-space: nowrap;
+  }
+
+  &__hint {
+    font-size: 11px;
+    color: var(--tx-3);
+    white-space: nowrap;
+  }
+
+  &__modes {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+}
+
+.mode-btn {
+  padding: 3px 10px;
+  border: 1px solid rgba(21, 122, 58, 0.25);
+  border-radius: var(--radius-xl);
+  background: transparent;
+  color: var(--tx-3);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+
+  &:hover { background: rgba(21, 122, 58, 0.08); color: var(--green); border-color: rgba(21, 122, 58, 0.40); }
+
+  &--active {
+    background: rgba(21, 122, 58, 0.12);
+    color: var(--green);
+    border-color: rgba(21, 122, 58, 0.45);
+    font-weight: 600;
+  }
+}
+
+.proposal-apply-btn {
+  background: var(--green) !important;
+  color: #fff !important;
+  height: 32px !important;
+  font-size: 12px !important;
+  padding: 0 12px !important;
+  border-radius: var(--radius-xl) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+
+  mat-icon { font-size: 14px !important; width: 14px !important; height: 14px !important; }
+}
+
+.proposal-discard-btn {
+  width: 32px !important;
+  height: 32px !important;
+  color: var(--tx-3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  &:hover { color: var(--red) !important; background: rgba(196, 32, 0, 0.06) !important; }
+}
