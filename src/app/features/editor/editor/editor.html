@@ -320,11 +320,26 @@
           @if (!uploading()) {
             <button mat-icon-button class="upload-btn"
                     (click)="triggerSoundUpload()"
-                    matTooltip="Importer un son mono dans la bibliothèque S3">
+                    [matTooltip]="localMp3Name() && !current()!.mp3File
+                      ? 'Importer ce son dans la bibliothèque S3 pour l\'inclure dans le firmware'
+                      : 'Importer un son mono dans la bibliothèque S3'"
+                    [class.upload-btn--pending]="localMp3Name() && !current()!.mp3File">
               <mat-icon>cloud_upload</mat-icon>
             </button>
           }
         </div>
+
+        <!-- Avertissement : son local non uploadé -->
+        @if (localMp3Name() && !current()!.mp3File && !uploading()) {
+          <div class="local-sound-warning">
+            <mat-icon>warning_amber</mat-icon>
+            <span>
+              <strong>Son local uniquement</strong> — ce fichier n'est pas dans la bibliothèque S3.
+              Il ne sera <strong>pas inclus dans le firmware</strong> buildé.
+              Cliquez sur ☁ pour l'importer.
+            </span>
+          </div>
+        }
 
         <!-- ── Timeline (canvas) ─────────────────────────────────────── -->
         <div class="timeline-wrap">

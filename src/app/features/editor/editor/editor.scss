@@ -1020,3 +1020,46 @@
 
   &:hover { color: var(--red) !important; background: rgba(196, 32, 0, 0.06) !important; }
 }
+
+// ── Avertissement son local non uploadé ───────────────────────────────────────
+
+.local-sound-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(196, 32, 0, 0.06);
+  border: var(--bd-red);
+  border-radius: var(--radius-md);
+  margin-top: 6px;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--red);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--tx-2);
+    line-height: 1.5;
+  }
+
+  strong { color: var(--red); font-weight: 600; }
+}
+
+.upload-btn--pending {
+  color: var(--red) !important;
+  background: rgba(196, 32, 0, 0.08) !important;
+  border-radius: var(--radius-md) !important;
+
+  mat-icon { animation: pulse-red 1.5s ease-in-out infinite; }
+}
+
+@keyframes pulse-red {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
