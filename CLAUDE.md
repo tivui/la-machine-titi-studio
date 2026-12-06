@@ -676,6 +676,30 @@ Le firmware (`la_machine`, `build_assets.escript`) classe chaque scénario par *
 
 ---
 
+## Jeu de cartes « La Machine à cris » (cadeau Noah, Noël 2026)
+
+Mode de jeu du firmware : la machine joue le cri d'un animal à chaque appui bouton, sans jamais répéter dans une série. Correspondance complète carte ↔ animal : `CARTES_ANIMAUX.md`.
+
+### Côté studio (prod)
+- Seed : `npx tsx scripts/seed-card-game.ts` (simulation) puis `--apply` (écrit dans le backend de `scripts/amplify_outputs.json`, **prod**). Idempotent. Données : `scripts/data/animaux-cris.ts`.
+- 3 thèmes : « Animaux · P'tit Lapin » 🐰 (36 cartes), « Animaux · Renard Futé » 🦊 (72), « Animaux · Hibou Savant » 🦉 (92). Chaque thème contient `card_01…card_N`, `card_intro_01`, `card_bravo_01` (sans son ni mouvement : à alimenter dans l'éditeur).
+- **Ne jamais renommer** : format `card_NN` sur 2 chiffres (le firmware prend l'index = rang alphabétique ; `card_9` décalerait tous les sons). Numéro identique dans les 3 niveaux. MP3 mono 44,1 kHz.
+- Un thème = une image : construire (Build) le niveau voulu depuis la Library.
+
+### Côté firmware (`la_machine`, branche `custom/mes_sons`, aussi `feature/card-game`)
+- Mode jeu activé automatiquement si l'image contient au moins un scénario de type `card` (`la_machine:card_game_enabled/0`). Images classiques inchangées.
+- `la_machine_cards.erl` : bitmap 128 bits des cartes jouées, tirage sans remise (`pick_unplayed/3`).
+- `la_machine_state.erl` : champs `series_done` + `cards_played` (16 octets) sérialisés en RTC slow memory (seule persistance, perdue si coupure totale d'alimentation).
+- Comportement : bouton → carte aléatoire non jouée (`play_card`) ; appui suivant la dernière carte → voix `card_bravo_01` ; geste « meuh » → relit `card_intro_01` et remet la série à zéro ; aucun déclenchement autonome (pas de timer/poke) ; batterie faible et mode voyage inchangés.
+- Types de scénarios ajoutés : `card`, `card_intro`, `card_bravo` (`la_machine_scenarios.erl`).
+- Testé uniquement en eunit (BEAM), pas encore sur AtomVM/matériel. `count_test_` (`count(joy) > 0`) échoue déjà sur `custom/mes_sons` (voir plus haut).
+
+### Déploiement / dépendances
+- Les versions `@angular/core`, `animations` et `service-worker` doivent être **identiques** (ex. 20.3.24) : sinon `ERESOLVE` fait échouer le build Amplify. `package.json` épingle `@angular/service-worker` en `20.3.24`.
+- Après un changement de dépendances, vérifier `npm ci` + `ng build --configuration=production` avant de pousser.
+
+---
+
 ## Environnements — sandbox vs production
 
 Deux backends **totalement indépendants** (comptes Cognito, thèmes, S3 distincts) :
