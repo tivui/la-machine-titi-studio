@@ -47,4 +47,12 @@ backend.triggerBuild.resources.cfnResources.cfnFunction.addPropertyOverride(
   backend.data.resources.cfnResources.cfnGraphqlApi.attrGraphQlUrl,
 );
 
+// ── Lambda triggerBuild — environnement GitHub ────────────────────────────────
+// AWS_BRANCH n'existe qu'au build Amplify, pas dans la Lambda à l'exécution :
+// on fige ici l'environnement GitHub (secrets/bucket du workflow) au déploiement.
+backend.triggerBuild.resources.cfnResources.cfnFunction.addPropertyOverride(
+  'Environment.Variables.GITHUB_ENV_NAME',
+  isSandbox ? 'sandbox' : 'production',
+);
+
 export { backend };

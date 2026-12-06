@@ -21,8 +21,9 @@ const GITHUB_REPO   = 'tivui/la-machine-titi';
 const WORKFLOW_FILE = 'build-custom.yaml';
 const WORKFLOW_REF  = 'custom/mes_sons';
 
-// AWS_BRANCH is set by Amplify Hosting CI/CD — absent during local sandbox.
-const GITHUB_ENV = process.env['AWS_BRANCH'] ? 'production' : 'sandbox';
+// GITHUB_ENV_NAME is injected by amplify/backend.ts at deploy time (AWS_BRANCH is
+// not available inside the Lambda at runtime).
+const GITHUB_ENV = process.env['GITHUB_ENV_NAME'] === 'production' ? 'production' : 'sandbox';
 
 export const handler: AppSyncResolverHandler<TriggerBuildArgs, TriggerBuildResult> = async (event) => {
   const { themeId, themeName, choreographiesB64 } = event.arguments;
