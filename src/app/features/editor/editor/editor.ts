@@ -71,8 +71,11 @@ export class Editor implements AfterViewInit, OnDestroy {
   private _selectedThemeId = signal<string | null>(null);
   selectedThemeId = this._selectedThemeId.asReadonly();
 
+  // Tri naturel : card_02 avant card_10, card_intro_01 / card_bravo_01 restent groupées par ordre alphabétique.
   choreos = computed(() =>
-    this.svc.choreos().filter(c => c.themeId === (this._selectedThemeId() ?? ''))
+    this.svc.choreos()
+      .filter(c => c.themeId === (this._selectedThemeId() ?? ''))
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true, sensitivity: 'base' }))
   );
 
   // ── Chorégraphie courante ─────────────────────────────────────────────────
