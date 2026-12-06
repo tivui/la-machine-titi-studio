@@ -670,7 +670,8 @@ Le firmware (`la_machine`, `build_assets.escript`) classe chaque scénario par *
 - **Appui bouton** → tirage au hasard parmi les scénarios de type **`joy`** (`play_random_scenario_with_hit(joy, …)`). `meuh` = déclenchement meuh, `hits` = coups après un scénario.
 - Une chorégraphie nommée « Chien » (sans suffixe `_NN` ni type connu) forme son propre type et **n'est jamais jouée** par le bouton.
 - Pour qu'un son soit joué par le bouton : le nommer `joy_NN` (ex. `joy_01`).
-- Le workflow **merge** avec les ~170 originaux → les `joy_NN` custom sont tirés **avec** les `joy` d'origine, pas seuls. Obtenir un thème 100 % custom demande de retirer les `joy_*` d'origine dans `build-custom.yaml` (tout en gardant `system` et `meuh`).
+- Le workflow **merge** les choreos du thème sur le `choreographies.json` de `custom/mes_sons`, qui est une base **minimale** (~174 entrées : `calling` 18, `hits` 150, `meuh` 1, `system_*`, **aucun `joy`**). Les ~575 scénarios complets (70 `joy`, `calm`, `tired`, `upset`…) ne sont que sur `main` du firmware. Donc sur `custom/mes_sons`, seuls les `joy_NN` du thème sont tirés par le bouton.
+- Conséquence : `rebar3 eunit` échoue sur `custom/mes_sons` (`count(joy) > 0` faux) depuis le retrait de `joy_01`/`joy_02` (commit `c4dab54`).
 - Ne pas committer de `joy_01`/`joy_02` custom dans `choreographies.json` de `custom/mes_sons` (ils polluent tous les builds).
 
 ---
