@@ -663,6 +663,69 @@ Palette de base : `mat.$orange-palette` (la plus proche du jaune La Machine).
 
 ---
 
+## Nommage des chorégraphies — règle firmware critique
+
+Le firmware (`la_machine`, `build_assets.escript`) classe chaque scénario par **type déduit du nom** : `joy_02` → type `joy`, `meuh_03676` → type `meuh`. Le studio exporte la chorégraphie sous son **nom exact** (`toChoreoJson` : clé = `name`).
+
+- **Appui bouton** → tirage au hasard parmi les scénarios de type **`joy`** (`play_random_scenario_with_hit(joy, …)`). `meuh` = déclenchement meuh, `hits` = coups après un scénario.
+- Une chorégraphie nommée « Chien » (sans suffixe `_NN` ni type connu) forme son propre type et **n'est jamais jouée** par le bouton.
+- Pour qu'un son soit joué par le bouton : le nommer `joy_NN` (ex. `joy_01`).
+- Le workflow **merge** avec les ~170 originaux → les `joy_NN` custom sont tirés **avec** les `joy` d'origine, pas seuls. Obtenir un thème 100 % custom demande de retirer les `joy_*` d'origine dans `build-custom.yaml` (tout en gardant `system` et `meuh`).
+- Ne pas committer de `joy_01`/`joy_02` custom dans `choreographies.json` de `custom/mes_sons` (ils polluent tous les builds).
+
+---
+
+## Environnements — sandbox vs production
+
+Deux backends **totalement indépendants** (comptes Cognito, thèmes, S3 distincts) :
+
+| | Sandbox | Production |
+|---|---|---|
+| Accès | `ng serve` → `localhost:4200` (lit `amplify_outputs.json` local) | `https://main.de9filwtfatc6.amplifyapp.com` |
+| Pool Cognito | `eu-west-3_qzQmmVeWf` | `eu-west-3_r7Jz2eUmM` |
+| Stack | `amplify-lamachinestudio-Asus-sandbox-378dc7d30e` | app Amplify `de9filwtfatc6` |
+| Lambda `triggerBuild` | non déployée → pas de build | déployée (secrets requis) |
+
+- Login = **email + mot de passe** (Cognito). Un compte sandbox ne fonctionne pas en prod : s'inscrire (onglet « Créer un compte ») ou `aws cognito-idp admin-create-user` + `admin-set-user-password --permanent`.
+- Mot de passe oublié sans mail reçu = le compte n'existe pas dans ce pool.
+- Ne jamais écraser `amplify_outputs.json` avec les outputs prod pour développer en local (`npx ampx generate outputs --out-dir <dossier>` pour un autre dossier).
+- Les thèmes créés en sandbox ne sont pas en prod (`seed-prod` ne charge que les 176 chorégraphies de base).
+
+---
+
+## PWA mobile (branche mergée dans `main`)
+
+- `src/app/features/mobile/` : `themes`, `theme-detail`, `flash-wifi` — lecture + flash uniquement, pas d'éditeur.
+- `src/app/shell/bottom-nav/` (nav Android) et `pwa-install-banner/` ; services `device`, `pwa-install`, `app-update`.
+- `public/manifest.webmanifest`, `ngsw-config.json`, icônes dans `public/icons/`.
+- Desktop inchangé (sidebar 216px).
+
+---
+
+## Library — thèmes vs images
+
+- **Mes thèmes** : `ChoreographyTheme` (non built-in) avec boutons Build/Rebuild et statut du `BuildJob`.
+- **Mes images** : `ImageTheme` = images firmware `.img` déjà construites, nommées d'après le thème, avec leurs « sons inclus » et le bouton **Flash**. Une image n'est pas un thème.
+
+---
+
+## Flash — dépannage Web Serial
+
+« Aucun port série disponible » = Windows ne voit pas l'ESP32 (le navigateur n'y peut rien) :
+1. Câble USB-C **données** (pas charge seule), branché direct sur le PC.
+2. Mode bootloader : maintenir BOOT, brancher/RESET, relâcher → « USB JTAG/serial » (port COM3 habituel).
+3. Vérifier « Ports (COM et LPT) » dans le Gestionnaire de périphériques ; pilote CH340/CP210x si carte non native.
+4. Port libre : fermer `flash.ps1`, moniteurs série, autres onglets.
+
+---
+
+## Branches
+
+- **`la-machine-studio`** : `main` = production (push → déploiement Amplify). Travailler sur une branche de feature puis merger.
+- **`la_machine`** (firmware) : développer sur **`custom/mes_sons`** (contient les correctifs de `build-custom.yaml`). `main` y garde seulement une copie du workflow pour la découverte `workflow_dispatch`.
+
+---
+
 ## Développement local
 
 ```bash
