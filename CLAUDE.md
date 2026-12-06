@@ -592,6 +592,13 @@ Toute modification de chorégraphie passe par `patchCurrent()` :
 
 ---
 
+## Éditeur — liste des chorégraphies (sidebar)
+
+- `choreos` (computed dans `editor.ts`) est **trié en tri naturel** (`localeCompare(..., 'fr', { numeric: true })`) : `card_02` avant `card_10`. L'ordre est purement visuel : l'index firmware vient des noms, pas de l'ordre d'affichage.
+- `.editor-sidebar` est `sticky` avec `max-height: calc(100vh - 4rem)`, et `.choreo-list` a `flex: 1; min-height: 0; overflow-y: auto` : la liste défile **dans** la sidebar, l'éditeur reste visible à droite même avec 90+ chorégraphies. Ne pas retirer le `max-height` (sinon la sidebar dépasse la fenêtre et l'éditeur remonte hors de vue).
+
+---
+
 ## Raccourcis clavier (éditeur)
 
 | Touche | Action |
