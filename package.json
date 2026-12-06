@@ -33,7 +33,7 @@
     "@angular/material": "^20.2.14",
     "@angular/platform-browser": "^20.1.0",
     "@angular/router": "^20.1.0",
-    "@angular/service-worker": "^20.3.25",
+    "@angular/service-worker": "20.3.24",
     "@aws-amplify/ui-angular": "^5.3.4",
     "@breezystack/lamejs": "^1.2.7",
     "aws-amplify": "^6.17.0",
