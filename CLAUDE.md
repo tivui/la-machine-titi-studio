@@ -682,9 +682,11 @@ Mode de jeu du firmware : la machine joue le cri d'un animal à chaque appui bou
 
 ### Côté studio (prod)
 - Seed : `npx tsx scripts/seed-card-game.ts` (simulation) puis `--apply` (écrit dans le backend de `scripts/amplify_outputs.json`, **prod**). Idempotent. Données : `scripts/data/animaux-cris.ts`.
-- 3 thèmes : « Animaux · P'tit Lapin » 🐰 (36 cartes), « Animaux · Renard Futé » 🦊 (72), « Animaux · Hibou Savant » 🦉 (92). Chaque thème contient `card_01…card_N`, `card_intro_01`, `card_bravo_01` (sans son ni mouvement : à alimenter dans l'éditeur).
-- **Ne jamais renommer** : format `card_NN` sur 2 chiffres (le firmware prend l'index = rang alphabétique ; `card_9` décalerait tous les sons). Numéro identique dans les 3 niveaux. MP3 mono 44,1 kHz.
-- Un thème = une image : construire (Build) le niveau voulu depuis la Library.
+- 4 thèmes emboîtés : « Animaux · Petite Souris » 🐭 (12 cartes, ferme), « Animaux · P'tit Lapin » 🐰 (36), « Animaux · Renard Futé » 🦊 (72), « Animaux · Hibou Savant » 🦉 (92). Le seed met aussi à jour les descriptions (n° de niveau) des thèmes existants. Chaque thème contient `card_01…card_N`, `card_intro_01`, `card_bravo_01` (sans son ni mouvement : à alimenter dans l'éditeur).
+- **Ne jamais renommer** : format `card_NN` sur 2 chiffres (le firmware prend l'index = rang alphabétique ; `card_9` décalerait tous les sons). Numéro identique dans les 4 niveaux. MP3 mono 44,1 kHz.
+- Un thème = une image : construire (Build) le niveau voulu depuis la Library. Les MP3 sont partagés entre niveaux (même `card_NN`) mais à importer dans chaque thème.
+- Le build prod exige : secrets GitHub de l'environnement `production` renseignés (`AMPLIFY_API_ENDPOINT`, `AMPLIFY_API_KEY`, `S3_BUCKET`, sans espace ni retour à la ligne) et `firmware-base/` (4 fichiers) présent dans le bucket **prod** (copié depuis le sandbox le 2026-12-06).
+- La Lambda `triggerBuild` reçoit `GITHUB_ENV_NAME` (`production`/`sandbox`) au déploiement via `amplify/backend.ts` : `AWS_BRANCH` n'existe pas dans la Lambda à l'exécution. Une Lambda `triggerBuild` existe aussi en sandbox.
 
 ### Côté firmware (`la_machine`, branche `custom/mes_sons`, aussi `feature/card-game`)
 - Mode jeu activé automatiquement si l'image contient au moins un scénario de type `card` (`la_machine:card_game_enabled/0`). Images classiques inchangées.
@@ -709,7 +711,7 @@ Deux backends **totalement indépendants** (comptes Cognito, thèmes, S3 distinc
 | Accès | `ng serve` → `localhost:4200` (lit `amplify_outputs.json` local) | `https://main.de9filwtfatc6.amplifyapp.com` |
 | Pool Cognito | `eu-west-3_qzQmmVeWf` | `eu-west-3_r7Jz2eUmM` |
 | Stack | `amplify-lamachinestudio-Asus-sandbox-378dc7d30e` | app Amplify `de9filwtfatc6` |
-| Lambda `triggerBuild` | non déployée → pas de build | déployée (secrets requis) |
+| Lambda `triggerBuild` | déployée (secrets requis) | déployée (secrets requis) |
 
 - Login = **email + mot de passe** (Cognito). Un compte sandbox ne fonctionne pas en prod : s'inscrire (onglet « Créer un compte ») ou `aws cognito-idp admin-create-user` + `admin-set-user-password --permanent`.
 - Mot de passe oublié sans mail reçu = le compte n'existe pas dans ce pool.

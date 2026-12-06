@@ -19,9 +19,10 @@ export interface NiveauJeu {
 }
 
 export const NIVEAUX: NiveauJeu[] = [
-  { index: 1, nom: "P'tit Lapin",  emoji: '🐰', age: 'dès 2 ans', nbCartes: 36 },
-  { index: 2, nom: 'Renard Futé',  emoji: '🦊', age: 'dès 4 ans', nbCartes: 72 },
-  { index: 3, nom: 'Hibou Savant', emoji: '🦉', age: 'dès 7 ans', nbCartes: 92 },
+  { index: 1, nom: 'Petite Souris', emoji: '🐭', age: 'dès 2 ans', nbCartes: 12 },
+  { index: 2, nom: "P'tit Lapin",   emoji: '🐰', age: 'dès 3 ans', nbCartes: 36 },
+  { index: 3, nom: 'Renard Futé',   emoji: '🦊', age: 'dès 4 ans', nbCartes: 72 },
+  { index: 4, nom: 'Hibou Savant',  emoji: '🦉', age: 'dès 7 ans', nbCartes: 92 },
 ];
 
 const c = (n: number, animal: string, ono: string, phrase: string): CarteAnimal => ({ n, animal, ono, phrase });
@@ -128,9 +129,10 @@ export const NOM_BRAVO = 'card_bravo_01';
 
 /** Textes des voix (§2.3 du cahier des charges) — modifiables dans le studio. */
 export const TEXTE_INTRO: Record<number, string> = {
-  1: "Niveau P'tit Lapin ! Appuie sur le bouton, écoute bien le cri, et trouve la carte de l'animal !",
-  2: "Niveau Renard Futé ! Appuie sur le bouton, écoute le cri, et sois le plus rapide à trouver l'animal !",
-  3: "Niveau Hibou Savant ! Écoute le cri, trouve l'animal, et dis comment s'appelle son cri !",
+  1: "Niveau Petite Souris ! Appuie sur le bouton, écoute bien… et montre l'animal de la ferme qui a crié !",
+  2: "Niveau P'tit Lapin ! Appuie sur le bouton, écoute bien le cri, et trouve la carte de l'animal !",
+  3: "Niveau Renard Futé ! Appuie sur le bouton, écoute le cri, et sois le plus rapide à trouver l'animal !",
+  4: "Niveau Hibou Savant ! Écoute le cri, trouve l'animal, et dis comment s'appelle son cri !",
 };
 export const TEXTE_BRAVO =
   'Bravo Noah, tu as terminé cette série ! Si tu veux rejouer, retourne la boîte à Nono.';

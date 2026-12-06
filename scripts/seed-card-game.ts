@@ -52,12 +52,21 @@ async function seed() {
     const themeName = `Animaux · ${niveau.nom}`;
     let theme = themes.find(t => t.name === themeName);
 
+    const description = `Jeu de cartes — niveau ${niveau.index} (${niveau.age}) : ${niveau.nbCartes} cartes`;
+
     if (theme) {
       console.log(`↷ Thème existant : ${theme.emoji ?? ''} ${themeName} (${theme.id})`);
+      if (theme.description !== description) {
+        console.log(`  ${APPLY ? '✎' : '~'} description : « ${theme.description ?? ''} » → « ${description} »`);
+        if (APPLY) {
+          const { errors } = await client.models.ChoreographyTheme.update({ id: theme.id, description });
+          if (errors?.length) throw new Error(`Thème "${themeName}": ${errors[0].message}`);
+        }
+      }
     } else if (APPLY) {
       const { data, errors } = await client.models.ChoreographyTheme.create({
         name:        themeName,
-        description: `Jeu de cartes — niveau ${niveau.index} (${niveau.age}) : ${niveau.nbCartes} cartes`,
+        description,
         emoji:       niveau.emoji,
         isBuiltIn:   false,
       });
