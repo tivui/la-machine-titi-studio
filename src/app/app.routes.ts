@@ -32,7 +32,7 @@ export const routes: Routes = [
       },
       {
         path: 'flash',
-        loadComponent: () => import('./features/mobile/flash-wifi/flash-wifi').then(m => m.MobileFlashWifi),
+        loadComponent: () => import('./features/mobile/flash-usb/flash-usb').then(m => m.MobileFlashUsb),
       },
     ],
   },

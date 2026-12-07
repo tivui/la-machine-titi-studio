@@ -1,31 +1,33 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { LibraryService } from '../../library/services/library.service';
 import { ChoreographyService } from '../../editor/services/choreography.service';
+import { FlashService } from '../../flash/services/flash.service';
 
 @Component({
-  selector: 'app-mobile-flash-wifi',
-  imports: [FormsModule, MatIconModule, MatButtonModule, MatProgressBarModule],
-  templateUrl: './flash-wifi.html',
-  styleUrl: './flash-wifi.scss',
+  selector: 'app-mobile-flash-usb',
+  imports: [MatIconModule, MatProgressBarModule],
+  templateUrl: './flash-usb.html',
+  styleUrl: './flash-usb.scss',
 })
-export class MobileFlashWifi implements OnInit {
-  private route      = inject(ActivatedRoute);
-  private router     = inject(Router);
-  private librarySvc = inject(LibraryService);
-  private choreoSvc  = inject(ChoreographyService);
+export class MobileFlashUsb implements OnInit {
+  private route        = inject(ActivatedRoute);
+  private router       = inject(Router);
+  private librarySvc   = inject(LibraryService);
+  private choreoSvc    = inject(ChoreographyService);
+  private flashService = inject(FlashService);
 
   images  = this.librarySvc.images;
   loading = this.librarySvc.loading;
 
+  readonly isWebSerialSupported = this.flashService.isWebSerialSupported;
+
   selectedImageId = signal<string>('');
-  deviceIp        = signal<string>('192.168.4.1');
-  status          = signal<'idle' | 'connecting' | 'uploading' | 'done' | 'error'>('idle');
+  status          = signal<'idle' | 'connecting' | 'flashing' | 'done' | 'error'>('idle');
   progress        = signal<number>(0);
+  message         = signal<string>('');
   errorMsg        = signal<string>('');
 
   selectedImage = computed(() => this.images().find(i => i.id === this.selectedImageId()));
@@ -45,26 +47,41 @@ export class MobileFlashWifi implements OnInit {
   }
 
   async flash(): Promise<void> {
-    // WiFi OTA not yet implemented in firmware — placeholder
+    const image = this.selectedImage();
+    if (!image || !this.isWebSerialSupported) return;
+
     this.status.set('connecting');
     this.progress.set(0);
-    await new Promise(r => setTimeout(r, 1200));
-    this.status.set('error');
-    this.errorMsg.set('Flash WiFi pas encore disponible. La fonctionnalité OTA est en cours de développement côté firmware.');
+    this.errorMsg.set('');
+
+    try {
+      await this.flashService.flash(
+        image.s3Key,
+        ({ pct, message }) => { this.progress.set(pct); this.message.set(message); },
+        () => this.status.set('flashing'),
+      );
+      this.status.set('done');
+    } catch (err: unknown) {
+      const domErr = err as DOMException;
+      if (domErr?.name === 'NotFoundError') {
+        // Sélecteur de port fermé sans choix
+        this.status.set('idle');
+      } else {
+        this.errorMsg.set(domErr?.message ?? String(err));
+        this.status.set('error');
+      }
+    }
   }
 
   reset(): void {
     this.status.set('idle');
     this.progress.set(0);
+    this.message.set('');
     this.errorMsg.set('');
   }
 
   goBack(): void {
     this.router.navigate(['/mobile/themes']);
-  }
-
-  setIp(value: string): void {
-    this.deviceIp.set(value);
   }
 
   setImageId(value: string): void {

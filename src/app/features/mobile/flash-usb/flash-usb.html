@@ -1,0 +1,123 @@
+<div class="mobile-page">
+
+  <!-- Header -->
+  <header class="flash-header">
+    <button class="flash-header__back" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <p class="flash-header__title">Flash USB</p>
+  </header>
+
+  <!-- Idle / form state -->
+  @if (status() === 'idle') {
+
+    <!-- Hero -->
+    <div class="flash-hero">
+      <div class="flash-hero__icon">
+        <mat-icon>usb</mat-icon>
+      </div>
+      <p class="flash-hero__title">Flasher via USB-C</p>
+      <p class="flash-hero__sub">Branchez La Machititine directement au téléphone</p>
+    </div>
+
+    @if (!isWebSerialSupported) {
+      <div class="flash-result flash-result--error">
+        <mat-icon>error</mat-icon>
+        <p>Navigateur non compatible</p>
+        <p class="flash-result__sub">Le flash USB nécessite Chrome (ou Edge) à jour sur Android.</p>
+      </div>
+    } @else {
+
+      <!-- Steps -->
+      <div class="flash-steps">
+        <div class="step">
+          <div class="step__num">1</div>
+          <div class="step__body">
+            <p class="step__title">Branchez la boîte</p>
+            <p class="step__desc">Câble USB-C <strong>données</strong> (pas un câble de charge seule), éventuellement avec un adaptateur OTG.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step__num">2</div>
+          <div class="step__body">
+            <p class="step__title">Mode bootloader si besoin</p>
+            <p class="step__desc">Si le port n'apparaît pas : maintenez BOOT, branchez (ou appuyez sur RESET), puis relâchez.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step__num">3</div>
+          <div class="step__body">
+            <p class="step__title">Choisissez l'image, puis le port</p>
+            <p class="step__desc">Android vous demandera d'autoriser le périphérique « USB JTAG/serial ».</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image selector -->
+      @if (!loading()) {
+        <div class="flash-form">
+          <label class="form-label">Image firmware</label>
+          <div class="form-select-wrap">
+            <select #imgSelect class="form-select" [value]="selectedImageId()" (change)="setImageId(imgSelect.value)">
+              @for (img of images(); track img.id) {
+                <option [value]="img.id">{{ imageName(img.id) }}</option>
+              }
+            </select>
+            <mat-icon class="form-select-arrow">expand_more</mat-icon>
+          </div>
+        </div>
+      }
+
+      <!-- Flash button -->
+      <div class="flash-action">
+        <button class="flash-btn-main" (click)="flash()" [disabled]="!selectedImageId()">
+          <mat-icon>usb</mat-icon>
+          Flasher maintenant
+        </button>
+        <p class="flash-action__note">⚠️ La Machititine redémarrera automatiquement</p>
+      </div>
+    }
+
+  }
+
+  <!-- Connecting state -->
+  @if (status() === 'connecting') {
+    <div class="flash-progress">
+      <mat-icon class="flash-progress__icon">usb</mat-icon>
+      <p class="flash-progress__label">{{ message() || 'Connexion à la boîte…' }}</p>
+      <mat-progress-bar mode="indeterminate" color="accent" />
+    </div>
+  }
+
+  <!-- Flashing state -->
+  @if (status() === 'flashing') {
+    <div class="flash-progress">
+      <mat-icon class="flash-progress__icon">upload</mat-icon>
+      <p class="flash-progress__label">{{ message() }} ({{ progress() }}%)</p>
+      <mat-progress-bar mode="determinate" [value]="progress()" color="accent" />
+      <p class="flash-action__note">Ne débranchez pas le câble</p>
+    </div>
+  }
+
+  <!-- Done state -->
+  @if (status() === 'done') {
+    <div class="flash-result flash-result--success">
+      <mat-icon>check_circle</mat-icon>
+      <p>Flash terminé !</p>
+      <p class="flash-result__sub">La Machititine redémarre avec le nouveau firmware.</p>
+      <button class="flash-btn-secondary" (click)="reset()">Retour</button>
+    </div>
+  }
+
+  <!-- Error state -->
+  @if (status() === 'error') {
+    <div class="flash-result flash-result--error">
+      <mat-icon>error</mat-icon>
+      <p>Erreur</p>
+      <p class="flash-result__sub">{{ errorMsg() }}</p>
+      <button class="flash-btn-secondary" (click)="reset()">Réessayer</button>
+    </div>
+  }
+
+  <div class="bottom-spacer"></div>
+</div>

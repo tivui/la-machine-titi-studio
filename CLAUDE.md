@@ -729,7 +729,7 @@ Deux backends **totalement indépendants** (comptes Cognito, thèmes, S3 distinc
 
 ## PWA mobile (branche mergée dans `main`)
 
-- `src/app/features/mobile/` : `themes`, `theme-detail`, `flash-wifi` — lecture + flash uniquement, pas d'éditeur.
+- `src/app/features/mobile/` : `themes`, `theme-detail`, `flash-usb` — lecture + flash USB-C (Web Serial sur Chrome Android, via `FlashService` partagé avec le desktop), pas d'éditeur ni de flash WiFi (OTA non implémenté côté firmware).
 - `src/app/shell/bottom-nav/` (nav Android) et `pwa-install-banner/` ; services `device`, `pwa-install`, `app-update`.
 - `public/manifest.webmanifest`, `ngsw-config.json`, icônes dans `public/icons/`.
 - Desktop inchangé (sidebar 216px).
