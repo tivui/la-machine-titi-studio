@@ -6,7 +6,8 @@ export function toErlang(c: Choreography): string {
   let cursor = 0;
 
   if (c.mp3File) {
-    if (c.volume !== undefined && c.volume !== 100) events.push({ timeMs: 0, tok: `{volume, ${c.volume}}` });
+    // Pas de token {volume, V} : le firmware ne le reconnaît pas (play_next bloque).
+    // Le volume est intégré au MP3 (normalisation à l'import, réglage dans l'éditeur).
     events.push({ timeMs: 0, tok: `{mp3, <<"${c.mp3File}">>}` });
   }
 

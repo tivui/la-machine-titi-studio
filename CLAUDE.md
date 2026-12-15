@@ -301,6 +301,7 @@ Toujours `tX(0)` (pas `0`).
 ## Règles métier firmware
 
 1. **MP3 obligatoirement mono 44.1kHz.** L'éditeur détecte le stéréo et propose la conversion (OfflineAudioContext 1 canal 44100Hz → lame.js MP3 128kbps).
+1b. **Volume intégré au MP3, crête à 90 %.** Tout import (éditeur ☁ et Library) passe par `processSound()` (`src/app/services/sound-processing.ts`) : mono 44,1 kHz + gain linéaire constant pour amener la crête à `TARGET_PEAK = 0.9` (100 % sature le haut-parleur). Dans l'éditeur, le slider volume règle la crête visée (10-100 %, aperçu via `audioEl.volume`, plafonné à 1) ; « Appliquer » ré-encode le son et **écrase** `sounds/<mp3File>` dans S3 (partagé par toutes les chorégraphies qui l'utilisent → confirmation). Rebuild nécessaire pour la machine.
 2. **Sons système (`isSystem: true`) toujours présents** dans toute image firmware. Ils ne sont pas sélectionnables dans l'éditeur de chorégraphies.
 3. **Image originale Paul Guyot** toujours disponible dans la bibliothèque (`isOriginal: true`).
 4. **Fin de scénario obligatoire** — toujours ajoutée à l'export Erlang, non éditable :
@@ -475,10 +476,10 @@ Créé par la Lambda, mis à jour par GitHub Actions via AppSync publicApiKey.
 
 Format généré par `toErlang()` dans `src/app/features/editor/utils/erlang-generator.ts` :
 ```
-{volume, 80}, {mp3, <<"personal/son.mp3">>}, {wait, 115}, {servo, 19}, {wait, 200}, {servo, 0, 300}, {wait, sound}, {servo, 100}, {wait, 300}, {servo, 0, 1500}
+{mp3, <<"personal/son.mp3">>}, {wait, 115}, {servo, 19}, {wait, 200}, {servo, 0, 300}, {wait, sound}, {servo, 100}, {wait, 300}, {servo, 0, 1500}
 ```
 
-- `{volume, V}` = inséré avant `{mp3, ...}` si `volume ≠ 100` (ou undefined). Token ignoré si volume = 100.
+- **Jamais de `{volume, V}`** : le firmware n'a pas de clause pour ce token dans `la_machine_player:play_next/1` → le lecteur reste bloqué (`gen_server:call(..., infinity)`). Le champ `volume` des chorégraphies est obsolète et n'est plus exporté.
 - `{wait, sound}` = attendre fin du son (toujours ajouté si mp3File présent)
 - `{servo, pos}` = instantané, `{servo, pos, durMs}` = transition lente
 - La séquence de fin est **toujours** les 3 derniers tokens

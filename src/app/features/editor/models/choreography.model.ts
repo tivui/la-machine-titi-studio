@@ -12,7 +12,7 @@ export interface Choreography {
   mp3File: string;
   mp3DurationMs: number;
   servoPoints: ServoPoint[];
-  volume?: number; // 0-100, undefined = 100 (défaut)
+  volume?: number; // obsolète : non exporté (le firmware n'a pas de token volume, le niveau est intégré au MP3)
 }
 
 export interface ChoreographyTheme {

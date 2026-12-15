@@ -11,6 +11,7 @@ import { BuildService } from '../services/build.service';
 import { ChoreographyService } from '../../editor/services/choreography.service';
 import { ImageTheme } from '../models/image-theme';
 import { ChoreographyTheme } from '../../editor/models/choreography.model';
+import { TARGET_PEAK, formatGainDb } from '../../../services/sound-processing';
 
 @Component({
   selector: 'app-library',
@@ -190,10 +191,12 @@ export class Library implements OnInit {
     try {
       const result = await this.service.importSound(file);
       if (result.success) {
-        this.snackBar.open(
-          `"${file.name}" importé (${result.durationSec ? result.durationSec.toFixed(1) + 's' : ''}) ✓`,
-          undefined, { duration: 4000 },
-        );
+        const details = [
+          result.durationSec ? `${result.durationSec.toFixed(1)} s` : '',
+          result.converted ? 'stéréo → mono' : '',
+          result.gain !== undefined ? `volume ${formatGainDb(result.gain)} → crête ${Math.round(TARGET_PEAK * 100)} %` : '',
+        ].filter(Boolean).join(', ');
+        this.snackBar.open(`"${file.name}" importé (${details}) ✓`, undefined, { duration: 5000 });
       } else {
         this.snackBar.open(result.error ?? 'Erreur inconnue.', 'OK', { duration: 8000 });
       }

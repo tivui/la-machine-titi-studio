@@ -25,6 +25,9 @@ import { LibraryService } from '../../library/services/library.service';
 import { ChoreographyService } from '../services/choreography.service';
 import { Choreography, ServoPoint } from '../models/choreography.model';
 import { toErlang } from '../utils/erlang-generator';
+import {
+  TARGET_PEAK, decodeAudio, formatGainDb, processSound,
+} from '../../../services/sound-processing';
 
 // ── Constantes canvas (CSS pixels) ────────────────────────────────────────────
 const RULER_H   = 28;
@@ -124,6 +127,27 @@ export class Editor implements AfterViewInit, OnDestroy {
   localMp3Name    = signal('');
   waveformData    = signal<Float32Array | null>(null);
   uploading       = signal(false);
+
+  // ── Niveau sonore (intégré au MP3 : le firmware n'a pas de réglage de volume) ──
+  private decodedAudio: AudioBuffer | null = null;
+  readonly defaultLevel = Math.round(TARGET_PEAK * 100);
+  soundPeak     = signal<number | null>(null);   // crête 0-1 du son chargé
+  targetLevel   = signal(this.defaultLevel);     // crête visée en % (slider)
+  applyingLevel = signal(false);
+  soundPeakPct  = computed(() => {
+    const p = this.soundPeak();
+    return p === null ? null : Math.round(p * 100);
+  });
+  // Le MP3 ré-encodé ne tombe jamais pile sur la cible : tolérance de 2 points.
+  levelDirty    = computed(() => {
+    const p = this.soundPeakPct();
+    return p !== null && Math.abs(this.targetLevel() - p) >= 2;
+  });
+  // Aperçu : HTMLAudioElement.volume plafonne à 1, une amplification ne peut pas être prévisualisée.
+  private previewVolume = computed(() => {
+    const p = this.soundPeak();
+    return p && p > 0.001 ? Math.min(1, this.targetLevel() / 100 / p) : 1;
+  });
 
   liveServoPos = computed(() => {
     const c = this.current();
@@ -341,8 +365,75 @@ export class Editor implements AfterViewInit, OnDestroy {
 
   clearSelection(): void { this.selectedPointIds.set(new Set()); }
 
-  updateVolume(value: number): void {
-    this.patchCurrent(c => ({ ...c, volume: value === 100 ? undefined : value }));
+  // ── Niveau sonore ─────────────────────────────────────────────────────────────
+
+  updateTargetLevel(value: number): void {
+    this.targetLevel.set(value);
+    if (this.audioEl) this.audioEl.volume = this.previewVolume();
+  }
+
+  resetTargetLevel(): void { this.updateTargetLevel(this.defaultLevel); }
+
+  /**
+   * Ré-encode le son de la bibliothèque avec la crête choisie et remplace le fichier S3.
+   * Le fichier est partagé : toutes les chorégraphies qui l'utilisent sont concernées.
+   */
+  async applySoundLevel(): Promise<void> {
+    const c   = this.current();
+    const src = this.decodedAudio;
+    if (!c?.mp3File || !src || this.applyingLevel()) return;
+
+    const users = this.svc.choreos().filter(o => o.mp3File === c.mp3File).length;
+    if (users > 1 && !confirm(
+      `Ce son est utilisé par ${users} chorégraphies. Le nouveau volume s'appliquera à toutes. Continuer ?`,
+    )) return;
+
+    this.stopPlay();
+    this.applyingLevel.set(true);
+    try {
+      const target    = this.targetLevel();
+      const processed = await processSound(src, target / 100);
+      await uploadData({
+        path: `sounds/${c.mp3File}`, data: processed.blob, options: { contentType: 'audio/mpeg' },
+      }).result;
+
+      this.replaceAudio(processed.blob);
+      await this.setDecodedAudio(await decodeAudio(processed.blob), target);
+      this.snackBar.open(
+        `Volume appliqué : crête ${target} % (${formatGainDb(processed.gain)}). Rebuild l'image pour l'envoyer sur la machine.`,
+        undefined, { duration: 5000 },
+      );
+    } catch (err) {
+      this.snackBar.open(
+        `Erreur lors de l'application du volume : ${err instanceof Error ? err.message : String(err)}`,
+        'OK', { duration: 6000 },
+      );
+      console.error('[Editor] applySoundLevel error:', err);
+    } finally {
+      this.applyingLevel.set(false);
+    }
+  }
+
+  /** Mémorise le son décodé : canaux, forme d'onde, crête mesurée. */
+  private async setDecodedAudio(buf: AudioBuffer, target = this.defaultLevel): Promise<void> {
+    this.decodedAudio = buf;
+    const wave = this.extractWaveform(buf);
+    let peak = 0;
+    for (const v of wave) if (v > peak) peak = v;
+    this.audioChannels.set(buf.numberOfChannels);
+    this.waveformData.set(wave);
+    this.soundPeak.set(peak);
+    this.targetLevel.set(target);
+    if (this.audioEl) this.audioEl.volume = this.previewVolume();
+  }
+
+  /** Remplace la source de lecture par un blob local (déjà encodé). */
+  private replaceAudio(blob: Blob): void {
+    this.audioEl?.pause();
+    if (this.audioObjectUrl?.startsWith('blob:')) URL.revokeObjectURL(this.audioObjectUrl);
+    this.audioObjectUrl = URL.createObjectURL(blob);
+    this.audioEl        = new Audio(this.audioObjectUrl);
+    this.audioReady.set(true);
   }
 
   updateSound(filename: string | null): void {
@@ -381,16 +472,9 @@ export class Editor implements AfterViewInit, OnDestroy {
       if (durationMs > 0) this.patchCurrent(c => ({ ...c, mp3DurationMs: durationMs }));
     }, { once: true });
 
-    file.arrayBuffer().then(async buf => {
-      const ctx = new AudioContext();
-      try {
-        const decoded = await ctx.decodeAudioData(buf);
-        this.audioChannels.set(decoded.numberOfChannels);
-        this.waveformData.set(this.extractWaveform(decoded));
-      } catch { /* fichier non décodable */ } finally {
-        await ctx.close();
-      }
-    });
+    decodeAudio(file)
+      .then(decoded => this.setDecodedAudio(decoded))
+      .catch(() => { /* fichier non décodable */ });
   }
 
   // ── Mono conversion ───────────────────────────────────────────────────────────
@@ -400,69 +484,32 @@ export class Editor implements AfterViewInit, OnDestroy {
     this.uploading.set(true);
     try {
       const response  = await fetch(this.audioObjectUrl);
-      const arrayBuf  = await response.arrayBuffer();
-      const srcCtx    = new AudioContext();
-      const srcBuffer = await srcCtx.decodeAudioData(arrayBuf);
-      await srcCtx.close();
-
-      const mp3Blob = await this.encodeMono44k(srcBuffer);
+      const srcBuffer = await decodeAudio(await response.arrayBuffer());
+      const processed = await processSound(srcBuffer);
+      const mp3Blob   = processed.blob;
 
       const outName = this.localMp3Name().replace(/\.(mp3|wav|ogg|aac)$/i, '') + '_mono.mp3';
       const url     = URL.createObjectURL(mp3Blob);
       Object.assign(document.createElement('a'), { href: url, download: outName }).click();
       URL.revokeObjectURL(url);
 
-      if (this.audioObjectUrl) URL.revokeObjectURL(this.audioObjectUrl);
-      this.audioObjectUrl = URL.createObjectURL(mp3Blob);
-      this.audioEl        = new Audio(this.audioObjectUrl);
-      this.audioChannels.set(1);
+      this.replaceAudio(mp3Blob);
       this.localMp3Name.set(outName);
-      this.audioReady.set(true);
 
-      const reCtx = new AudioContext();
-      const reBuf = await reCtx.decodeAudioData(await mp3Blob.arrayBuffer());
-      await reCtx.close();
-      this.waveformData.set(this.extractWaveform(reBuf));
+      const reBuf = await decodeAudio(mp3Blob);
+      await this.setDecodedAudio(reBuf);
       this.patchCurrent(c => ({ ...c, mp3DurationMs: Math.round(reBuf.duration * 1000) }));
 
-      this.snackBar.open(`"${outName}" — MP3 mono 44.1kHz prêt ✓`, undefined, { duration: 3000 });
+      this.snackBar.open(
+        `"${outName}" : MP3 mono 44.1kHz normalisé (${formatGainDb(processed.gain)}) ✓`,
+        undefined, { duration: 3000 },
+      );
     } catch (err) {
       this.snackBar.open('Erreur lors de la conversion MP3.', undefined, { duration: 3000 });
       console.error('[Editor] convertToMono error:', err);
     } finally {
       this.uploading.set(false);
     }
-  }
-
-  private async encodeMono44k(srcBuffer: AudioBuffer): Promise<Blob> {
-    const frameCount = Math.ceil(srcBuffer.duration * 44100);
-    const offline    = new OfflineAudioContext(1, frameCount, 44100);
-    const node       = offline.createBufferSource();
-    node.buffer      = srcBuffer;
-    node.connect(offline.destination);
-    node.start(0);
-    const mono = await offline.startRendering();
-
-    const f32 = mono.getChannelData(0);
-    const i16 = new Int16Array(f32.length);
-    for (let i = 0; i < f32.length; i++) {
-      const s = Math.max(-1, Math.min(1, f32[i]));
-      i16[i]  = s < 0 ? s * 0x8000 : s * 0x7FFF;
-    }
-
-    const { Mp3Encoder } = await import('@breezystack/lamejs');
-    const encoder = new Mp3Encoder(1, 44100, 128);
-    const chunks: Uint8Array[] = [];
-    const blockSize = 1152;
-
-    for (let pos = 0; pos < i16.length; pos += blockSize) {
-      const buf = encoder.encodeBuffer(i16.subarray(pos, pos + blockSize));
-      if (buf.length > 0) chunks.push(buf);
-    }
-    const tail = encoder.flush();
-    if (tail.length > 0) chunks.push(tail);
-
-    return new Blob(chunks.map(c => c.buffer as ArrayBuffer), { type: 'audio/mpeg' });
   }
 
   private extractWaveform(buffer: AudioBuffer): Float32Array {
@@ -495,36 +542,29 @@ export class Editor implements AfterViewInit, OnDestroy {
 
     this.uploading.set(true);
     try {
-      const srcCtx    = new AudioContext();
-      const srcBuffer = await srcCtx.decodeAudioData(await file.arrayBuffer());
-      await srcCtx.close();
+      const srcBuffer = await decodeAudio(file);
 
-      const isAlreadyMono = srcBuffer.numberOfChannels === 1;
-      const durationMs    = Math.round(srcBuffer.duration * 1000);
-
-      const mp3Blob  = await this.encodeMono44k(srcBuffer);
-      const baseName = file.name.replace(/\.(mp3|wav|ogg|aac|flac)$/i, '') + '.mp3';
-      const s3Path   = `sounds/personal/${baseName}`;
-
-      if (!isAlreadyMono) {
-        this.snackBar.open('Fichier stéréo converti en mono 44.1kHz — upload en cours…', undefined, { duration: 2500 });
-      }
+      // Mono 44,1 kHz + crête amenée à 90 % (proportions conservées)
+      const processed = await processSound(srcBuffer);
+      const mp3Blob   = processed.blob;
+      const baseName  = file.name.replace(/\.(mp3|wav|ogg|aac|flac)$/i, '') + '.mp3';
+      const s3Path    = `sounds/personal/${baseName}`;
 
       await uploadData({ path: s3Path, data: mp3Blob, options: { contentType: 'audio/mpeg' } }).result;
 
       await this.library.reload();
       const libraryFilename = `personal/${baseName}`;
-      this.patchCurrent(c => ({ ...c, mp3File: libraryFilename, mp3DurationMs: durationMs }));
+      this.patchCurrent(c => ({ ...c, mp3File: libraryFilename, mp3DurationMs: processed.durationMs }));
 
-      if (this.audioObjectUrl) URL.revokeObjectURL(this.audioObjectUrl);
-      this.audioObjectUrl = URL.createObjectURL(mp3Blob);
-      this.audioEl        = new Audio(this.audioObjectUrl);
-      this.audioChannels.set(1);
+      this.replaceAudio(mp3Blob);
       this.localMp3Name.set(baseName);
-      this.audioReady.set(true);
-      this.waveformData.set(this.extractWaveform(await this.decodeBlob(mp3Blob)));
+      await this.setDecodedAudio(await decodeAudio(mp3Blob));
 
-      this.snackBar.open(`"${baseName}" — MP3 mono 44.1kHz importé ✓`, undefined, { duration: 3500 });
+      const stereo = processed.sourceChannels > 1 ? 'stéréo → mono, ' : '';
+      this.snackBar.open(
+        `"${baseName}" importé (${stereo}volume ${formatGainDb(processed.gain)} → crête ${this.defaultLevel} %) ✓`,
+        undefined, { duration: 4000 },
+      );
 
     } catch (err) {
       this.snackBar.open(
@@ -535,13 +575,6 @@ export class Editor implements AfterViewInit, OnDestroy {
     } finally {
       this.uploading.set(false);
     }
-  }
-
-  private async decodeBlob(blob: Blob): Promise<AudioBuffer> {
-    const ctx = new AudioContext();
-    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
-    await ctx.close();
-    return buf;
   }
 
   // ── Point servo ──────────────────────────────────────────────────────────────
@@ -585,6 +618,7 @@ export class Editor implements AfterViewInit, OnDestroy {
     this._playing.set(true);
     if (this.audioEl && this.audioReady()) {
       this.audioEl.currentTime = this._playTimeMs() / 1000;
+      this.audioEl.volume      = this.previewVolume();
       this.audioEl.play().catch(() => {});
     }
     this.rafId = requestAnimationFrame(this.animLoop);
@@ -986,6 +1020,9 @@ export class Editor implements AfterViewInit, OnDestroy {
     this.audioChannels.set(0);
     this.localMp3Name.set('');
     this.waveformData.set(null);
+    this.decodedAudio = null;
+    this.soundPeak.set(null);
+    this.targetLevel.set(this.defaultLevel);
     if (this.audioObjectUrl?.startsWith('blob:')) { URL.revokeObjectURL(this.audioObjectUrl); }
     this.audioObjectUrl = '';
     this.audioEl?.pause();
@@ -1030,10 +1067,9 @@ export class Editor implements AfterViewInit, OnDestroy {
         if (abort.signal.aborted || !response.ok) return;
         const arrayBuf = await response.arrayBuffer();
         if (abort.signal.aborted) return;
-        const decoded = await this.decodeBlob(new Blob([arrayBuf]));
+        const decoded = await decodeAudio(arrayBuf);
         if (abort.signal.aborted) return;
-        this.audioChannels.set(decoded.numberOfChannels);
-        this.waveformData.set(this.extractWaveform(decoded));
+        await this.setDecodedAudio(decoded);
       } catch {
         // CORS ou réseau — la forme d'onde n'est pas affichée, l'audio est toujours lisible
       }
