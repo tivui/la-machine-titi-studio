@@ -544,7 +544,7 @@ export class Editor implements AfterViewInit, OnDestroy {
     try {
       const srcBuffer = await decodeAudio(file);
 
-      // Mono 44,1 kHz + crête amenée à 90 % (proportions conservées)
+      // Mono 44,1 kHz + crête amenée à TARGET_PEAK (80 %) (proportions conservées)
       const processed = await processSound(srcBuffer);
       const mp3Blob   = processed.blob;
       const baseName  = file.name.replace(/\.(mp3|wav|ogg|aac|flac)$/i, '') + '.mp3';

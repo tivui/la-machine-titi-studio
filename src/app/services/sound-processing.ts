@@ -3,8 +3,8 @@
 // Le firmware ne sait pas régler le volume à la lecture (aucun token `volume`) :
 // le niveau sonore est donc intégré directement dans le fichier MP3.
 
-/** Niveau de crête visé à l'import : 90 % du maximum (100 % sature le haut-parleur). */
-export const TARGET_PEAK = 0.9;
+/** Niveau de crête visé à l'import : 80 % du maximum (au-delà, trop fort depuis la boîte). */
+export const TARGET_PEAK = 0.8;
 
 /** En dessous de ce niveau, le son est considéré comme silencieux : pas d'amplification. */
 const SILENCE_PEAK = 0.001;

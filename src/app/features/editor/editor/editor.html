@@ -344,7 +344,7 @@
                     (click)="triggerSoundUpload()"
                     [matTooltip]="localMp3Name() && !current()!.mp3File
                       ? 'Importer ce son dans la bibliothèque S3 pour l\'inclure dans le firmware'
-                      : 'Importer un son dans la bibliothèque S3 (mono 44.1 kHz, volume normalisé à 90 % automatiquement)'"
+                      : 'Importer un son dans la bibliothèque S3 (mono 44.1 kHz, volume normalisé à 80 % automatiquement)'"
                     [class.upload-btn--pending]="localMp3Name() && !current()!.mp3File">
               <mat-icon>cloud_upload</mat-icon>
             </button>
