@@ -123,7 +123,7 @@ export class LibraryService {
   async importSound(file: File): Promise<{
     success: boolean; error?: string; durationSec?: number; gain?: number; converted?: boolean;
   }> {
-    // 1. Traitement automatique : mono 44,1 kHz + crête normalisée à 90 %
+    // 1. Traitement automatique : mono 44,1 kHz + crête normalisée à TARGET_PEAK (80 %)
     let processed: ProcessedSound;
     try {
       processed = await processSound(await decodeAudio(file));

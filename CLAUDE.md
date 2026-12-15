@@ -301,7 +301,7 @@ Toujours `tX(0)` (pas `0`).
 ## Règles métier firmware
 
 1. **MP3 obligatoirement mono 44.1kHz.** L'éditeur détecte le stéréo et propose la conversion (OfflineAudioContext 1 canal 44100Hz → lame.js MP3 128kbps).
-1b. **Volume intégré au MP3, crête à 90 %.** Tout import (éditeur ☁ et Library) passe par `processSound()` (`src/app/services/sound-processing.ts`) : mono 44,1 kHz + gain linéaire constant pour amener la crête à `TARGET_PEAK = 0.9` (100 % sature le haut-parleur). Dans l'éditeur, le slider volume règle la crête visée (10-100 %, aperçu via `audioEl.volume`, plafonné à 1) ; « Appliquer » ré-encode le son et **écrase** `sounds/<mp3File>` dans S3 (partagé par toutes les chorégraphies qui l'utilisent → confirmation). Rebuild nécessaire pour la machine.
+1b. **Volume intégré au MP3, crête à 80 %.** Tout import (éditeur ☁ et Library) passe par `processSound()` (`src/app/services/sound-processing.ts`) : mono 44,1 kHz + gain linéaire constant pour amener la crête à `TARGET_PEAK = 0.8` (90-100 % jugé trop fort depuis la boîte). Dans l'éditeur, le slider volume règle la crête visée (10-100 %, 80 % par défaut, aperçu via `audioEl.volume`, plafonné à 1) ; « Appliquer » ré-encode le son et **écrase** `sounds/<mp3File>` dans S3 (partagé par toutes les chorégraphies qui l'utilisent → confirmation). Rebuild nécessaire pour la machine.
 2. **Sons système (`isSystem: true`) toujours présents** dans toute image firmware. Ils ne sont pas sélectionnables dans l'éditeur de chorégraphies.
 3. **Image originale Paul Guyot** toujours disponible dans la bibliothèque (`isOriginal: true`).
 4. **Fin de scénario obligatoire** — toujours ajoutée à l'export Erlang, non éditable :
