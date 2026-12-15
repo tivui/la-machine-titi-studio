@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { generateClient } from 'aws-amplify/data';
 import { uploadData } from 'aws-amplify/storage';
 import { ImageTheme, Sound } from '../models/image-theme';
+import { ProcessedSound, decodeAudio, processSound } from '../../../services/sound-processing';
 
 // Client Cognito userPool — tokens auto-rafraîchis, aucune expiration à gérer.
 // On n'importe pas Schema depuis amplify/ pour éviter les conflits de tsconfig.
@@ -119,26 +120,17 @@ export class LibraryService {
   // ── Import d'un son MP3 ─────────────────────────────────────────────────────
   // Valide mono, upload S3, crée le record DynamoDB (ou met à jour le mock).
 
-  async importSound(file: File): Promise<{ success: boolean; error?: string; durationSec?: number }> {
-    // 1. Valider mono via WebAudio
-    const audioCtx = new AudioContext();
-    let channels = 1, durationSec = 0;
+  async importSound(file: File): Promise<{
+    success: boolean; error?: string; durationSec?: number; gain?: number; converted?: boolean;
+  }> {
+    // 1. Traitement automatique : mono 44,1 kHz + crête normalisée à 90 %
+    let processed: ProcessedSound;
     try {
-      const decoded = await audioCtx.decodeAudioData(await file.arrayBuffer());
-      channels    = decoded.numberOfChannels;
-      durationSec = decoded.duration;
+      processed = await processSound(await decodeAudio(file));
     } catch {
       return { success: false, error: 'Fichier MP3 invalide ou corrompu.' };
-    } finally {
-      await audioCtx.close();
     }
-
-    if (channels !== 1) {
-      return {
-        success: false,
-        error: `Fichier stéréo (${channels} canaux). Convertissez en mono :\nffmpeg -i input.mp3 -ac 1 output.mp3`,
-      };
-    }
+    const durationSec = processed.durationMs / 1000;
 
     const filename = `personal/${file.name}`;
     const soundName = file.name.replace(/\.mp3$/i, '').replace(/[-_]/g, ' ');
@@ -147,7 +139,7 @@ export class LibraryService {
     try {
       await uploadData({
         path: `sounds/${filename}`,
-        data: file,
+        data: processed.blob,
         options: { contentType: 'audio/mpeg' },
       }).result;
     } catch (e) {
@@ -166,7 +158,7 @@ export class LibraryService {
         if (idx < 0) return imgs;
         return imgs.map((img, i) => i === idx ? { ...img, sounds: [...img.sounds, newSound] } : img);
       });
-      return { success: true, durationSec };
+      return { success: true, durationSec, gain: processed.gain, converted: processed.sourceChannels > 1 };
     }
 
     // 3b. Mode AppSync : créer le record DynamoDB
@@ -185,7 +177,7 @@ export class LibraryService {
         durationSec,
       });
       await this.reload();
-      return { success: true, durationSec };
+      return { success: true, durationSec, gain: processed.gain, converted: processed.sourceChannels > 1 };
     } catch (e: unknown) {
       return { success: false, error: e instanceof Error ? e.message : String(e) };
     }

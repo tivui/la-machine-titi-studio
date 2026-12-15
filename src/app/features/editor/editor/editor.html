@@ -265,16 +265,38 @@
             </mat-select>
           }
 
-          <!-- Slider volume -->
-          @if (current()!.mp3File) {
-            <div class="volume-control">
+          <!-- Volume du son : crête visée, intégrée au MP3 (le firmware n'a pas de réglage de volume) -->
+          @if (current()!.mp3File && soundPeakPct() !== null) {
+            <div class="volume-control"
+                 [matTooltip]="'Crête actuelle du son : ' + soundPeakPct() + ' %. Le volume est intégré au fichier MP3 (cible par défaut : ' + defaultLevel + ' %).'">
               <mat-icon class="volume-icon">volume_up</mat-icon>
-              <mat-slider min="0" max="100" step="1" class="volume-slider">
+              <mat-slider min="10" max="100" step="1" class="volume-slider">
                 <input matSliderThumb
-                       [value]="current()!.volume ?? 100"
-                       (valueChange)="updateVolume($event)" />
+                       [value]="targetLevel()"
+                       (valueChange)="updateTargetLevel($event)"
+                       aria-label="Volume du son (crête en %)" />
               </mat-slider>
-              <span class="volume-val mono">{{ current()!.volume ?? 100 }}%</span>
+              <span class="volume-val mono">{{ targetLevel() }}%</span>
+              @if (levelDirty()) {
+                <button mat-flat-button class="apply-level-btn"
+                        (click)="applySoundLevel()"
+                        [disabled]="applyingLevel()"
+                        [matTooltip]="'Ré-encode le son (crête ' + soundPeakPct() + ' % → ' + targetLevel() + ' %) et remplace le fichier dans la bibliothèque'">
+                  @if (applyingLevel()) {
+                    <mat-spinner diameter="14"></mat-spinner>
+                  } @else {
+                    <mat-icon>check</mat-icon>
+                  }
+                  Appliquer
+                </button>
+              } @else if (targetLevel() !== defaultLevel) {
+                <button mat-icon-button class="reset-level-btn"
+                        (click)="resetTargetLevel()"
+                        [matTooltip]="'Revenir à ' + defaultLevel + ' %'"
+                        aria-label="Revenir au volume par défaut">
+                  <mat-icon>restart_alt</mat-icon>
+                </button>
+              }
             </div>
           }
 
@@ -322,7 +344,7 @@
                     (click)="triggerSoundUpload()"
                     [matTooltip]="localMp3Name() && !current()!.mp3File
                       ? 'Importer ce son dans la bibliothèque S3 pour l\'inclure dans le firmware'
-                      : 'Importer un son mono dans la bibliothèque S3'"
+                      : 'Importer un son dans la bibliothèque S3 (mono 44.1 kHz, volume normalisé à 90 % automatiquement)'"
                     [class.upload-btn--pending]="localMp3Name() && !current()!.mp3File">
               <mat-icon>cloud_upload</mat-icon>
             </button>
