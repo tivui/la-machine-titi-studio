@@ -1,0 +1,204 @@
+<div class="flasher-page">
+
+  <header class="flasher-hero">
+    <div class="flasher-hero__icon" aria-hidden="true">
+      <mat-icon>usb</mat-icon>
+    </div>
+    <div>
+      <h1 class="page-title">Bonjour ! Mettons à jour votre boîte</h1>
+      <p class="page-subtitle">Quatre étapes, environ deux minutes. Laissez-vous guider.</p>
+    </div>
+  </header>
+
+  <!-- ── Prérequis navigateur ──────────────────────────────────────────── -->
+  @if (browserHelp(); as h) {
+    <div class="state-card state-card--warning flasher-alert" role="alert">
+      <mat-icon class="state-icon" aria-hidden="true">warning_amber</mat-icon>
+      <div>
+        <strong>{{ h.title }}</strong>
+        <ul class="help-list">
+          @for (s of h.steps; track s) { <li>{{ s }}</li> }
+        </ul>
+      </div>
+    </div>
+  }
+
+  <ol class="steps">
+
+    <!-- ── 1. Image ─────────────────────────────────────────────────────── -->
+    <li class="step card-surface" [class.step--active]="currentStep() === 1"
+        [attr.aria-current]="currentStep() === 1 ? 'step' : null">
+      <div class="step__head">
+        <span class="step__num" [class.step__num--done]="currentStep() > 1" aria-hidden="true">
+          @if (currentStep() > 1) { <mat-icon>check</mat-icon> } @else { 1 }
+        </span>
+        <h2 class="step__title" id="step1-title">Choisissez l'image à installer</h2>
+      </div>
+
+      @if (loading()) {
+        <p class="step__text" role="status">
+          <mat-spinner diameter="16" class="inline-spinner" /> Chargement des images disponibles…
+        </p>
+      } @else if (images().length === 0) {
+        <div class="state-card state-card--warning" role="alert">
+          <mat-icon class="state-icon" aria-hidden="true">cloud_off</mat-icon>
+          <div>
+            <strong>Aucune image disponible pour le moment</strong>
+            <p>Vérifiez votre connexion Internet, puis réessayez. Si rien n'apparaît, contactez la personne qui gère La Machititine.</p>
+            <button mat-stroked-button class="retry-btn" (click)="reload()">
+              <mat-icon>refresh</mat-icon> Réessayer
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="image-list" role="radiogroup" aria-labelledby="step1-title">
+          @for (img of images(); track img.id) {
+            <label class="image-option" [class.image-option--selected]="selectedImageId() === img.id">
+              <input type="radio" name="image" class="image-option__radio"
+                     [value]="img.id"
+                     [checked]="selectedImageId() === img.id"
+                     [disabled]="busy()"
+                     (change)="selectImage(img.id)" />
+              <span class="icon-avatar" [class.icon-avatar--red]="img.isOriginal"
+                    [class.icon-avatar--orange]="!img.isOriginal" aria-hidden="true">
+                <mat-icon>{{ img.isOriginal ? 'verified' : 'developer_board' }}</mat-icon>
+              </span>
+              <span class="image-option__body">
+                <span class="image-option__name">{{ displayName(img) }}</span>
+                <span class="image-option__meta">
+                  Créée le {{ formatDate(img.buildDate) }}@if (img.sizeKb) { · {{ formatSize(img.sizeKb) }}}
+                </span>
+                @if (img.description) {
+                  <span class="image-option__desc">{{ img.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+      }
+    </li>
+
+    <!-- ── 2. Branchement ───────────────────────────────────────────────── -->
+    <li class="step card-surface" [class.step--active]="currentStep() === 2"
+        [class.step--locked]="!selectedImage()"
+        [attr.aria-current]="currentStep() === 2 ? 'step' : null">
+      <div class="step__head">
+        <span class="step__num" [class.step__num--done]="currentStep() > 2" aria-hidden="true">
+          @if (currentStep() > 2) { <mat-icon>check</mat-icon> } @else { 2 }
+        </span>
+        <h2 class="step__title">Branchez la boîte à l'ordinateur</h2>
+      </div>
+      <ul class="help-list">
+        <li>Utilisez un câble USB-C <strong>données</strong> (un câble de charge seule ne fonctionne pas).</li>
+        <li>Branchez-le directement sur l'ordinateur, sans hub si possible.</li>
+        <li>Fermez les autres logiciels ou onglets qui pourraient utiliser la boîte.</li>
+      </ul>
+      <label class="check-confirm">
+        <input type="checkbox" [checked]="plugged()" [disabled]="!selectedImage() || busy()"
+               (change)="setPlugged($any($event.target).checked)" />
+        <span>La boîte est branchée</span>
+      </label>
+    </li>
+
+    <!-- ── 3. Port + lancement ──────────────────────────────────────────── -->
+    <li class="step card-surface" [class.step--active]="currentStep() === 3"
+        [class.step--locked]="currentStep() < 3"
+        [attr.aria-current]="currentStep() === 3 ? 'step' : null">
+      <div class="step__head">
+        <span class="step__num" [class.step__num--done]="currentStep() > 3" aria-hidden="true">
+          @if (currentStep() > 3) { <mat-icon>check</mat-icon> } @else { 3 }
+        </span>
+        <h2 class="step__title">Choisissez le port et lancez l'installation</h2>
+      </div>
+      <p class="step__text">
+        Une fenêtre du navigateur va s'ouvrir : sélectionnez
+        « <strong>USB JTAG/serial debug unit</strong> » (ou « COM… » sous Windows), puis cliquez sur « Connexion ».
+      </p>
+
+      @if (help(); as h) {
+        @if (status() === 'ready') {
+          <div class="state-card state-card--warning" role="alert">
+            <mat-icon class="state-icon" aria-hidden="true">info_outline</mat-icon>
+            <div>
+              <strong>{{ h.title }}</strong>
+              <ul class="help-list">
+                @for (s of h.steps; track s) { <li>{{ s }}</li> }
+              </ul>
+            </div>
+          </div>
+        }
+      }
+
+      <button class="flash-cta" (click)="flash()" [disabled]="!canFlash()">
+        <mat-icon aria-hidden="true">bolt</mat-icon>
+        Choisir le port et installer
+      </button>
+      @if (support() !== 'ok') {
+        <p class="step__hint">Indisponible avec ce navigateur ou cet appareil (voir l'encadré en haut de page).</p>
+      }
+    </li>
+
+    <!-- ── 4. Installation / résultat ───────────────────────────────────── -->
+    <li class="step card-surface" [class.step--active]="currentStep() === 4"
+        [class.step--locked]="currentStep() < 4"
+        [attr.aria-current]="currentStep() === 4 ? 'step' : null">
+      <div class="step__head">
+        <span class="step__num" [class.step__num--done]="status() === 'done'" aria-hidden="true">
+          @if (status() === 'done') { <mat-icon>check</mat-icon> } @else { 4 }
+        </span>
+        <h2 class="step__title">Installation</h2>
+      </div>
+
+      <div aria-live="polite">
+        @switch (status()) {
+          @case ('ready') {
+            <p class="step__text">L'avancement s'affichera ici.</p>
+          }
+          @case ('connecting') {
+            <p class="step__text" role="status">{{ progressMessage() || 'Connexion à la boîte…' }}</p>
+            <mat-progress-bar mode="indeterminate" aria-label="Connexion en cours" />
+          }
+          @case ('flashing') {
+            <div class="progress-row" role="status">
+              <span>{{ progressMessage() }}</span>
+              <span class="mono">{{ progress() }} %</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="progress()" aria-label="Progression de l'installation" />
+            <p class="step__hint"><strong>Ne débranchez pas le câble</strong> pendant l'installation.</p>
+          }
+          @case ('done') {
+            <div class="state-card state-card--success" role="status">
+              <mat-icon class="state-icon" aria-hidden="true">check_circle</mat-icon>
+              <div>
+                <strong>C'est fait ! La boîte est à jour.</strong>
+                <p>Débranchez puis rebranchez le câble USB : La Machititine redémarre avec la nouvelle image.</p>
+              </div>
+            </div>
+            <button mat-stroked-button class="retry-btn" (click)="restart()">
+              <mat-icon>refresh</mat-icon> Installer une autre image
+            </button>
+          }
+          @case ('error') {
+            @if (help(); as h) {
+              <div class="state-card state-card--error" role="alert">
+                <mat-icon class="state-icon" aria-hidden="true">error_outline</mat-icon>
+                <div>
+                  <strong>{{ h.title }}</strong>
+                  <ul class="help-list">
+                    @for (s of h.steps; track s) { <li>{{ s }}</li> }
+                  </ul>
+                  @if (h.detail) {
+                    <p class="error-detail mono">Détail technique : {{ h.detail }}</p>
+                  }
+                </div>
+              </div>
+            }
+            <button mat-flat-button class="btn-danger retry-btn" (click)="restart()">
+              <mat-icon>refresh</mat-icon> Réessayer
+            </button>
+          }
+        }
+      </div>
+    </li>
+  </ol>
+</div>

@@ -710,6 +710,37 @@ Mode de jeu du firmware : la machine joue le cri d'un animal à chaque appui bou
 
 ---
 
+## Profils d'accès — groupes Cognito
+
+Le profil vient **uniquement** des groupes Cognito (claim `cognito:groups` du jeton), jamais d'un choix dans l'UI. L'app ne modifie jamais les groupes.
+
+| Profil | Groupe | Accès front | AppSync | S3 |
+|---|---|---|---|---|
+| contributeur | `StudioContributors` | toute l'app (routes historiques + `/flasher`) | tout | `images/`, `sounds/`, `themes/` : read/write/delete |
+| flash | `FlashOnly` | `/flasher` uniquement | `ImageTheme` + `Sound` en **lecture** | `images/*` en **get** seul |
+| aucun | (aucun groupe reconnu) | `/acces-en-attente` | rien | rien |
+
+- **Membre des deux groupes → contributeur** : front (`resolveProfile`) et IAM (précédence = ordre de `USER_GROUPS` dans `amplify/auth/groups.ts`, contributeurs en premier, rôle mappé par jeton).
+- `allow.authenticated()` a été retiré partout : un compte créé via « Créer un compte » n'a **aucun accès** tant qu'un admin ne l'a pas ajouté à un groupe.
+- `publicApiKey` reste ouvert sur les modèles (seeds + workflow GitHub Actions). La clé est dans `amplify_outputs.json` servi au navigateur : risque connu, hors périmètre des groupes.
+- Gardes : `requireProfile(...)` / `homeRedirectGuard` (`src/app/services/profile.guard.ts`). Redirection vers `homeFor(profile)`, toujours autorisé au profil → pas de boucle. Non connecté → `/?next=<route>`, reprise après connexion (`App.afterSignIn`).
+- Parcours FlashOnly : `src/app/features/access/flasher/` (réutilise `FlashService`, aucune écriture AWS). Ne jamais y injecter `ChoreographyService` (lectures interdites à FlashOnly).
+- Tests : `npm test` (profils, gardes, navigation, parcours flash) et `npm run test:backend` (règles AppSync générées + S3).
+
+### Attribuer les groupes (manuel, admin AWS)
+
+Les groupes sont créés par le **déploiement** du backend. Ensuite :
+```powershell
+# Comptes existants → contributeurs (IMMÉDIATEMENT après le déploiement, sinon « accès en attente »)
+.\scripts\cognito-groups.ps1 -Env prod -Email "<email>" -Group StudioContributors
+# Nouveau compte flash (invitation e-mail + mot de passe temporaire)
+.\scripts\cognito-groups.ps1 -Env prod -Email "<email>" -Group FlashOnly -Create
+# -WhatIf pour simuler, -Env sandbox pour le pool sandbox
+```
+Équivalent CLI : `aws cognito-idp admin-add-user-to-group --user-pool-id <pool> --username <email> --group-name <groupe>`. Après attribution : se déconnecter/reconnecter (ou bouton « Vérifier à nouveau »).
+
+---
+
 ## Environnements — sandbox vs production
 
 Deux backends **totalement indépendants** (comptes Cognito, thèmes, S3 distincts) :

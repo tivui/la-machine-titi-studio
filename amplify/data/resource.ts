@@ -1,7 +1,15 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { triggerBuild } from '../functions/trigger-build/resource';
+import { CONTRIBUTORS_GROUP, FLASH_ONLY_GROUP } from '../auth/groups';
 
-const schema = a.schema({
+// ── Autorisations ──────────────────────────────────────────────────────────────
+// - StudioContributors : accès complet (droits historiques de l'app).
+// - FlashOnly          : lecture seule des images firmware et de leurs sons, rien d'autre.
+// - Compte connecté sans groupe : aucun accès (allow.authenticated() retiré).
+// - publicApiKey : conservé pour les scripts seed et le workflow GitHub Actions
+//   (mise à jour BuildJob, création ImageTheme). Voir CLAUDE.md, « Profils ».
+
+export const schema = a.schema({
   ImageTheme: a
     .model({
       name:                a.string().required(),
@@ -13,8 +21,11 @@ const schema = a.schema({
       choreographyThemeId: a.id(),   // FK vers le ChoreographyTheme source (null = image officielle)
       sounds:              a.hasMany('Sound', 'imageThemeId'),
     })
-    // authenticated() pour l'app, publicApiKey() pour le script seed (dev uniquement)
-    .authorization(allow => [allow.authenticated(), allow.publicApiKey()]),
+    .authorization(allow => [
+      allow.groups([CONTRIBUTORS_GROUP]),
+      allow.groups([FLASH_ONLY_GROUP]).to(['read']),
+      allow.publicApiKey(),
+    ]),
 
   Sound: a
     .model({
@@ -25,7 +36,11 @@ const schema = a.schema({
       durationSec:  a.float(),
       imageTheme:   a.belongsTo('ImageTheme', 'imageThemeId'),
     })
-    .authorization(allow => [allow.authenticated(), allow.publicApiKey()]),
+    .authorization(allow => [
+      allow.groups([CONTRIBUTORS_GROUP]),
+      allow.groups([FLASH_ONLY_GROUP]).to(['read']),
+      allow.publicApiKey(),
+    ]),
 
   // ── Bibliothèque de chorégraphies ───────────────────────────────────────────
 
@@ -38,7 +53,7 @@ const schema = a.schema({
       imageS3Key:     a.string(),   // "themes/{id}/cover.jpg" — null = afficher emoji
       choreographies: a.hasMany('ChoreographyRecord', 'themeId'),
     })
-    .authorization(allow => [allow.authenticated(), allow.publicApiKey()]),
+    .authorization(allow => [allow.groups([CONTRIBUTORS_GROUP]), allow.publicApiKey()]),
 
   ChoreographyRecord: a
     .model({
@@ -51,7 +66,7 @@ const schema = a.schema({
       servoPointsJson: a.string(),   // JSON.stringify(ServoPoint[])
       theme:           a.belongsTo('ChoreographyTheme', 'themeId'),
     })
-    .authorization(allow => [allow.authenticated(), allow.publicApiKey()]),
+    .authorization(allow => [allow.groups([CONTRIBUTORS_GROUP]), allow.publicApiKey()]),
 
   // ── Build jobs ──────────────────────────────────────────────────────────────
 
@@ -67,7 +82,7 @@ const schema = a.schema({
       errorMessage:  a.string(),
       imageS3Key:    a.string(),   // "images/{themeId}/la_machine.img" si success
     })
-    .authorization(allow => [allow.authenticated(), allow.publicApiKey()]),
+    .authorization(allow => [allow.groups([CONTRIBUTORS_GROUP]), allow.publicApiKey()]),
 
   // ── Mutation custom : déclencher un build d'image firmware ─────────────────
 
@@ -84,7 +99,7 @@ const schema = a.schema({
       choreographiesB64: a.string().required(),
     })
     .returns(a.ref('TriggerBuildResult'))
-    .authorization(allow => [allow.authenticated()])
+    .authorization(allow => [allow.groups([CONTRIBUTORS_GROUP])])
     .handler(a.handler.function(triggerBuild)),
 });
 

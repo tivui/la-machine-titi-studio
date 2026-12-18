@@ -13,30 +13,27 @@
   </div>
 
   <!-- Liens -->
-  <nav class="nav-links">
-    <a class="nav-link" routerLink="/library" routerLinkActive="nav-link--active">
-      <mat-icon>library_music</mat-icon>
-      <span>Bibliothèque</span>
-    </a>
-    <a class="nav-link" routerLink="/flash" routerLinkActive="nav-link--active">
-      <mat-icon>bolt</mat-icon>
-      <span>Flash</span>
-    </a>
-    <a class="nav-link" routerLink="/editor" routerLinkActive="nav-link--active">
-      <mat-icon>tune</mat-icon>
-      <span>Éditeur</span>
-    </a>
+  <nav class="nav-links" aria-label="Navigation principale">
+    @for (link of links(); track link.path) {
+      <a class="nav-link" [routerLink]="link.path" routerLinkActive="nav-link--active">
+        <mat-icon aria-hidden="true">{{ link.icon }}</mat-icon>
+        <span>{{ link.label }}</span>
+      </a>
+    }
   </nav>
 
   <!-- Footer -->
   <div class="nav-footer">
-    <div class="sandbox-status">
-      <span class="sandbox-dot"></span>
-      <span class="sandbox-label">Sandbox actif</span>
-    </div>
-    <span class="nav-region">eu-west-3</span>
+    @if (isContributor()) {
+      <div class="sandbox-status">
+        <span class="sandbox-dot"></span>
+        <span class="sandbox-label">Sandbox actif</span>
+      </div>
+      <span class="nav-region">eu-west-3</span>
+    }
 
-    <button mat-icon-button class="logout-btn" (click)="logout()" matTooltip="Se déconnecter">
+    <button mat-icon-button class="logout-btn" (click)="logout()" matTooltip="Se déconnecter"
+            aria-label="Se déconnecter">
       <mat-icon>logout</mat-icon>
     </button>
   </div>
