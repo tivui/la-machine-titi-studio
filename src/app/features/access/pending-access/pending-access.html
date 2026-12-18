@@ -1,0 +1,32 @@
+<section class="pending-page" aria-labelledby="pending-title">
+  <div class="pending-card card-surface">
+    <div class="icon-avatar icon-avatar--orange" aria-hidden="true">
+      <mat-icon>hourglass_top</mat-icon>
+    </div>
+
+    <h1 id="pending-title" class="page-title">Votre accès est en cours de préparation</h1>
+    <p class="pending-text">
+      Votre compte est bien créé, mais aucun accès ne lui est encore attribué.
+      Demandez à la personne qui gère La Machititine de vous ajouter
+      (accès « flash » ou « studio »).
+    </p>
+    <p class="pending-text">
+      Une fois l'accès accordé, cliquez sur « Vérifier à nouveau ».
+    </p>
+
+    <button mat-flat-button class="pending-btn" (click)="checkAgain()" [disabled]="checking()">
+      @if (checking()) {
+        <mat-spinner diameter="16" />
+      } @else {
+        <mat-icon>refresh</mat-icon>
+      }
+      Vérifier à nouveau
+    </button>
+
+    <p class="pending-status" role="status" aria-live="polite">
+      @if (stillNone()) {
+        Toujours aucun accès pour ce compte. Réessayez un peu plus tard.
+      }
+    </p>
+  </div>
+</section>

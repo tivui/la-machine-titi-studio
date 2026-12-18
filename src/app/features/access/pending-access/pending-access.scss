@@ -1,0 +1,37 @@
+.pending-page {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1.25rem;
+}
+
+.pending-card {
+  max-width: 520px;
+  width: 100%;
+  padding: 2rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.pending-text {
+  color: var(--tx-2);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.pending-btn {
+  margin-top: 0.75rem;
+  background: var(--yellow) !important;
+  color: var(--tx-1) !important;
+  font-weight: 600 !important;
+  border-radius: var(--radius-xl) !important;
+  mat-spinner { display: inline-block; margin-right: 6px; }
+}
+
+.pending-status {
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--tx-3);
+}
