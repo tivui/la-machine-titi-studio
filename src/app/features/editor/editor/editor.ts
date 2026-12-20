@@ -414,8 +414,12 @@ export class Editor implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Mémorise le son décodé : canaux, forme d'onde, crête mesurée. */
-  private async setDecodedAudio(buf: AudioBuffer, target = this.defaultLevel): Promise<void> {
+  /**
+   * Mémorise le son décodé : canaux, forme d'onde, crête mesurée.
+   * Sans `target`, le slider reprend la crête réelle du fichier (et non 80 %) :
+   * sinon un son déjà réglé à 100 % réapparaîtrait à 80 % avec « Appliquer » proposé.
+   */
+  private async setDecodedAudio(buf: AudioBuffer, target?: number): Promise<void> {
     this.decodedAudio = buf;
     const wave = this.extractWaveform(buf);
     let peak = 0;
@@ -423,7 +427,7 @@ export class Editor implements AfterViewInit, OnDestroy {
     this.audioChannels.set(buf.numberOfChannels);
     this.waveformData.set(wave);
     this.soundPeak.set(peak);
-    this.targetLevel.set(target);
+    this.targetLevel.set(target ?? Math.min(100, Math.max(10, Math.round(peak * 100))));
     if (this.audioEl) this.audioEl.volume = this.previewVolume();
   }
 

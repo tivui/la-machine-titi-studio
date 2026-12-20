@@ -37,9 +37,13 @@ if (-not ($groups -split '\s+' -contains $Group)) {
   throw "Le groupe '$Group' n'existe pas dans le pool $poolId : déployez d'abord le backend qui déclare les groupes."
 }
 
-# Le compte existe-t-il ? (username = email avec loginWith.email)
-$existing = aws cognito-idp list-users --user-pool-id $poolId --region $region `
-  --filter "email = `"$Email`"" --query 'Users[0].Username' --output text
+# Le compte existe-t-il ? (pool usernameAttributes = email : admin-get-user accepte l'e-mail).
+# Pas de list-users --filter : PowerShell 5.1 retire les guillemets internes du filtre → "Error while parsing filter".
+$ErrorActionPreference = 'Continue'
+$existing = aws cognito-idp admin-get-user --user-pool-id $poolId --region $region `
+  --username $Email --query 'Username' --output text 2>$null
+if ($LASTEXITCODE -ne 0) { $existing = $null }
+$ErrorActionPreference = 'Stop'
 
 if (-not $existing -or $existing -eq 'None') {
   if (-not $Create) { throw "Aucun compte '$Email' dans $poolId. Relancez avec -Create pour l'inviter." }
