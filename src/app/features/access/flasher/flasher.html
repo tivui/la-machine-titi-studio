@@ -1,204 +1,363 @@
-<div class="flasher-page">
+<div class="fx-page">
 
-  <header class="flasher-hero">
-    <div class="flasher-hero__icon" aria-hidden="true">
-      <mat-icon>usb</mat-icon>
+  <!-- Aperçu contributeur -->
+  @if (isContributor()) {
+    <div class="fx-preview" role="note">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <span>Aperçu : l'espace flash tel que le voient les comptes « flash ».</span>
+      <a routerLink="/library" class="fx-preview__link">Gérer les niveaux visibles</a>
     </div>
-    <div>
-      <h1 class="page-title">Bonjour ! Mettons à jour votre boîte</h1>
-      <p class="page-subtitle">Quatre étapes, environ deux minutes. Laissez-vous guider.</p>
+  }
+
+  <!-- ══ Héros ═════════════════════════════════════════════════════════════ -->
+  <header class="fx-hero" [attr.data-view]="view()">
+    <span class="fx-hero__spark fx-hero__spark--1" aria-hidden="true"></span>
+    <span class="fx-hero__spark fx-hero__spark--2" aria-hidden="true"></span>
+    <span class="fx-hero__spark fx-hero__spark--3" aria-hidden="true"></span>
+
+    <div class="fx-hero__text">
+      <span class="fx-kicker">L'atelier de La Machititine</span>
+      <h1 class="fx-hero__title">{{ heroTitle() }}</h1>
+      <p class="fx-hero__lead">{{ heroText() }}</p>
+    </div>
+    <div class="fx-hero__stage">
+      <app-machine-mascot class="fx-hero__mascot" [mood]="mood()" />
     </div>
   </header>
 
-  <!-- ── Prérequis navigateur ──────────────────────────────────────────── -->
+  <!-- ══ Prérequis navigateur ══════════════════════════════════════════════ -->
   @if (browserHelp(); as h) {
-    <div class="state-card state-card--warning flasher-alert" role="alert">
-      <mat-icon class="state-icon" aria-hidden="true">warning_amber</mat-icon>
+    <div class="fx-alert fx-alert--warning" role="alert">
+      <mat-icon aria-hidden="true">warning_amber</mat-icon>
       <div>
         <strong>{{ h.title }}</strong>
-        <ul class="help-list">
+        <ul class="fx-list">
           @for (s of h.steps; track s) { <li>{{ s }}</li> }
         </ul>
       </div>
     </div>
   }
 
-  <ol class="steps">
+  <!-- ══ Fil d'étapes ══════════════════════════════════════════════════════ -->
+  <nav class="fx-steps" aria-label="Étapes de l'installation">
+    <div class="fx-steps__track" aria-hidden="true">
+      <div class="fx-steps__fill" [style.width.%]="(currentStep() - 1) / 3 * 100"></div>
+    </div>
+    <ol>
+      @for (s of steps; track s.n) {
+        <li class="fx-step"
+            [class.fx-step--done]="currentStep() > s.n"
+            [class.fx-step--current]="currentStep() === s.n"
+            [attr.aria-current]="currentStep() === s.n ? 'step' : null">
+          <span class="fx-step__dot">
+            <mat-icon aria-hidden="true">{{ currentStep() > s.n ? 'check' : s.icon }}</mat-icon>
+          </span>
+          <span class="fx-step__label">{{ s.label }}</span>
+        </li>
+      }
+    </ol>
+  </nav>
 
-    <!-- ── 1. Image ─────────────────────────────────────────────────────── -->
-    <li class="step card-surface" [class.step--active]="currentStep() === 1"
-        [attr.aria-current]="currentStep() === 1 ? 'step' : null">
-      <div class="step__head">
-        <span class="step__num" [class.step__num--done]="currentStep() > 1" aria-hidden="true">
-          @if (currentStep() > 1) { <mat-icon>check</mat-icon> } @else { 1 }
-        </span>
-        <h2 class="step__title" id="step1-title">Choisissez l'image à installer</h2>
-      </div>
+  <!-- ══ Scène ═════════════════════════════════════════════════════════════ -->
+  <div class="fx-stage" [attr.data-view]="view()">
+    @switch (view()) {
 
-      @if (loading()) {
-        <p class="step__text" role="status">
-          <mat-spinner diameter="16" class="inline-spinner" /> Chargement des images disponibles…
-        </p>
-      } @else if (images().length === 0) {
-        <div class="state-card state-card--warning" role="alert">
-          <mat-icon class="state-icon" aria-hidden="true">cloud_off</mat-icon>
-          <div>
-            <strong>Aucune image disponible pour le moment</strong>
-            <p>Vérifiez votre connexion Internet, puis réessayez. Si rien n'apparaît, contactez la personne qui gère La Machititine.</p>
-            <button mat-stroked-button class="retry-btn" (click)="reload()">
-              <mat-icon>refresh</mat-icon> Réessayer
-            </button>
-          </div>
-        </div>
-      } @else {
-        <div class="image-list" role="radiogroup" aria-labelledby="step1-title">
-          @for (img of images(); track img.id) {
-            <label class="image-option" [class.image-option--selected]="selectedImageId() === img.id">
-              <input type="radio" name="image" class="image-option__radio"
-                     [value]="img.id"
-                     [checked]="selectedImageId() === img.id"
-                     [disabled]="busy()"
-                     (change)="selectImage(img.id)" />
-              <span class="icon-avatar" [class.icon-avatar--red]="img.isOriginal"
-                    [class.icon-avatar--orange]="!img.isOriginal" aria-hidden="true">
-                <mat-icon>{{ img.isOriginal ? 'verified' : 'developer_board' }}</mat-icon>
+      <!-- ── 1. Choix du niveau ─────────────────────────────────────────── -->
+      @case ('choose') {
+        <section class="fx-panel" aria-labelledby="fx-choose-title">
+          <div class="fx-panel__head">
+            <h2 id="fx-choose-title" class="fx-panel__title">Choisissez un niveau</h2>
+            @if (!loading() && items().length > 0) {
+              <span class="fx-panel__meta">
+                {{ readyCount() }} disponible{{ readyCount() > 1 ? 's' : '' }}
+                @if (items().length > readyCount()) { · {{ items().length - readyCount() }} à venir }
               </span>
-              <span class="image-option__body">
-                <span class="image-option__name">{{ displayName(img) }}</span>
-                <span class="image-option__meta">
-                  Créée le {{ formatDate(img.buildDate) }}@if (img.sizeKb) { · {{ formatSize(img.sizeKb) }}}
-                </span>
-                @if (img.description) {
-                  <span class="image-option__desc">{{ img.description }}</span>
-                }
-              </span>
-            </label>
-          }
-        </div>
-      }
-    </li>
-
-    <!-- ── 2. Branchement ───────────────────────────────────────────────── -->
-    <li class="step card-surface" [class.step--active]="currentStep() === 2"
-        [class.step--locked]="!selectedImage()"
-        [attr.aria-current]="currentStep() === 2 ? 'step' : null">
-      <div class="step__head">
-        <span class="step__num" [class.step__num--done]="currentStep() > 2" aria-hidden="true">
-          @if (currentStep() > 2) { <mat-icon>check</mat-icon> } @else { 2 }
-        </span>
-        <h2 class="step__title">Branchez la boîte à l'ordinateur</h2>
-      </div>
-      <ul class="help-list">
-        <li>Utilisez un câble USB-C <strong>données</strong> (un câble de charge seule ne fonctionne pas).</li>
-        <li>Branchez-le directement sur l'ordinateur, sans hub si possible.</li>
-        <li>Fermez les autres logiciels ou onglets qui pourraient utiliser la boîte.</li>
-      </ul>
-      <label class="check-confirm">
-        <input type="checkbox" [checked]="plugged()" [disabled]="!selectedImage() || busy()"
-               (change)="setPlugged($any($event.target).checked)" />
-        <span>La boîte est branchée</span>
-      </label>
-    </li>
-
-    <!-- ── 3. Port + lancement ──────────────────────────────────────────── -->
-    <li class="step card-surface" [class.step--active]="currentStep() === 3"
-        [class.step--locked]="currentStep() < 3"
-        [attr.aria-current]="currentStep() === 3 ? 'step' : null">
-      <div class="step__head">
-        <span class="step__num" [class.step__num--done]="currentStep() > 3" aria-hidden="true">
-          @if (currentStep() > 3) { <mat-icon>check</mat-icon> } @else { 3 }
-        </span>
-        <h2 class="step__title">Choisissez le port et lancez l'installation</h2>
-      </div>
-      <p class="step__text">
-        Une fenêtre du navigateur va s'ouvrir : sélectionnez
-        « <strong>USB JTAG/serial debug unit</strong> » (ou « COM… » sous Windows), puis cliquez sur « Connexion ».
-      </p>
-
-      @if (help(); as h) {
-        @if (status() === 'ready') {
-          <div class="state-card state-card--warning" role="alert">
-            <mat-icon class="state-icon" aria-hidden="true">info_outline</mat-icon>
-            <div>
-              <strong>{{ h.title }}</strong>
-              <ul class="help-list">
-                @for (s of h.steps; track s) { <li>{{ s }}</li> }
-              </ul>
-            </div>
-          </div>
-        }
-      }
-
-      <button class="flash-cta" (click)="flash()" [disabled]="!canFlash()">
-        <mat-icon aria-hidden="true">bolt</mat-icon>
-        Choisir le port et installer
-      </button>
-      @if (support() !== 'ok') {
-        <p class="step__hint">Indisponible avec ce navigateur ou cet appareil (voir l'encadré en haut de page).</p>
-      }
-    </li>
-
-    <!-- ── 4. Installation / résultat ───────────────────────────────────── -->
-    <li class="step card-surface" [class.step--active]="currentStep() === 4"
-        [class.step--locked]="currentStep() < 4"
-        [attr.aria-current]="currentStep() === 4 ? 'step' : null">
-      <div class="step__head">
-        <span class="step__num" [class.step__num--done]="status() === 'done'" aria-hidden="true">
-          @if (status() === 'done') { <mat-icon>check</mat-icon> } @else { 4 }
-        </span>
-        <h2 class="step__title">Installation</h2>
-      </div>
-
-      <div aria-live="polite">
-        @switch (status()) {
-          @case ('ready') {
-            <p class="step__text">L'avancement s'affichera ici.</p>
-          }
-          @case ('connecting') {
-            <p class="step__text" role="status">{{ progressMessage() || 'Connexion à la boîte…' }}</p>
-            <mat-progress-bar mode="indeterminate" aria-label="Connexion en cours" />
-          }
-          @case ('flashing') {
-            <div class="progress-row" role="status">
-              <span>{{ progressMessage() }}</span>
-              <span class="mono">{{ progress() }} %</span>
-            </div>
-            <mat-progress-bar mode="determinate" [value]="progress()" aria-label="Progression de l'installation" />
-            <p class="step__hint"><strong>Ne débranchez pas le câble</strong> pendant l'installation.</p>
-          }
-          @case ('done') {
-            <div class="state-card state-card--success" role="status">
-              <mat-icon class="state-icon" aria-hidden="true">check_circle</mat-icon>
-              <div>
-                <strong>C'est fait ! La boîte est à jour.</strong>
-                <p>Débranchez puis rebranchez le câble USB : La Machititine redémarre avec la nouvelle image.</p>
-              </div>
-            </div>
-            <button mat-stroked-button class="retry-btn" (click)="restart()">
-              <mat-icon>refresh</mat-icon> Installer une autre image
-            </button>
-          }
-          @case ('error') {
-            @if (help(); as h) {
-              <div class="state-card state-card--error" role="alert">
-                <mat-icon class="state-icon" aria-hidden="true">error_outline</mat-icon>
-                <div>
-                  <strong>{{ h.title }}</strong>
-                  <ul class="help-list">
-                    @for (s of h.steps; track s) { <li>{{ s }}</li> }
-                  </ul>
-                  @if (h.detail) {
-                    <p class="error-detail mono">Détail technique : {{ h.detail }}</p>
-                  }
-                </div>
-              </div>
             }
-            <button mat-flat-button class="btn-danger retry-btn" (click)="restart()">
-              <mat-icon>refresh</mat-icon> Réessayer
-            </button>
+          </div>
+
+          @if (loading()) {
+            <div class="fx-levels" aria-busy="true">
+              @for (i of [1, 2, 3]; track i) {
+                <div class="fx-level fx-level--skeleton" aria-hidden="true">
+                  <div class="fx-level__art"></div>
+                  <div class="fx-level__body"><span></span><span></span></div>
+                </div>
+              }
+              <span class="sr-only" role="status">Chargement des niveaux…</span>
+            </div>
+          } @else if (loadError() || items().length === 0) {
+            <div class="fx-empty" role="status">
+              <mat-icon aria-hidden="true">{{ loadError() ? 'cloud_off' : 'hourglass_empty' }}</mat-icon>
+              <strong>{{ loadError() ? 'Impossible de charger les niveaux' : 'Aucun niveau pour le moment' }}</strong>
+              <p>
+                @if (loadError()) {
+                  Vérifiez votre connexion Internet, puis réessayez.
+                } @else {
+                  Les premiers niveaux arrivent très bientôt. Revenez un peu plus tard !
+                }
+              </p>
+              <button class="fx-btn fx-btn--ghost" (click)="reload()">
+                <mat-icon aria-hidden="true">refresh</mat-icon> Réessayer
+              </button>
+            </div>
+          } @else {
+            <div class="fx-levels">
+              @for (item of items(); track item.release.themeId; let idx = $index) {
+                @let cover = coverUrls().get(item.release.themeId);
+                @let count = countLabel(item.release);
+                @let age = ageOf(item.release.description);
+                <button type="button" class="fx-level"
+                        [attr.data-state]="item.state"
+                        [class.fx-level--nudge]="nudgedThemeId() === item.release.themeId"
+                        [style.--i]="idx"
+                        [attr.aria-disabled]="item.state !== 'ready'"
+                        [attr.aria-label]="(item.level ? 'Niveau ' + item.level + ', ' : '') + item.name
+                          + (item.state === 'teaser' ? ', bientôt disponible' : item.state === 'preparing' ? ', en préparation' : '')"
+                        (click)="chooseLevel(item)">
+                  <div class="fx-level__art">
+                    @if (cover) {
+                      <img class="fx-level__cover" [src]="cover" alt="" loading="lazy" />
+                    } @else {
+                      <span class="fx-level__emoji" aria-hidden="true">{{ item.release.emoji || '🎵' }}</span>
+                    }
+                    @if (item.level) {
+                      <span class="fx-level__badge">Niveau {{ item.level }}</span>
+                    }
+                    @switch (item.state) {
+                      @case ('teaser') {
+                        <span class="fx-level__lock" aria-hidden="true"><mat-icon>lock</mat-icon></span>
+                        <span class="fx-level__ribbon">Bientôt</span>
+                      }
+                      @case ('preparing') {
+                        <span class="fx-level__ribbon fx-level__ribbon--prep">En préparation</span>
+                      }
+                    }
+                  </div>
+
+                  <div class="fx-level__body">
+                    @if (item.collection) { <span class="fx-level__collection">{{ item.collection }}</span> }
+                    <span class="fx-level__name">{{ item.name }}</span>
+                    <span class="fx-level__chips">
+                      @if (age) { <span class="fx-chip"><mat-icon aria-hidden="true">cake</mat-icon>{{ age }}</span> }
+                      @if (item.state === 'teaser') {
+                        <span class="fx-chip fx-chip--mystery"><mat-icon aria-hidden="true">help</mat-icon>Surprise…</span>
+                      } @else if (count) {
+                        <span class="fx-chip"><mat-icon aria-hidden="true">style</mat-icon>{{ count }}</span>
+                      }
+                    </span>
+                    @if (!item.level && item.release.description) {
+                      <span class="fx-level__desc">{{ item.release.description }}</span>
+                    }
+                    <span class="fx-level__cta">
+                      @switch (item.state) {
+                        @case ('ready')     { Installer <mat-icon aria-hidden="true">arrow_forward</mat-icon> }
+                        @case ('teaser')    { <mat-icon aria-hidden="true">hourglass_top</mat-icon> Patience… }
+                        @case ('preparing') { <mat-icon aria-hidden="true">construction</mat-icon> Bientôt prêt }
+                      }
+                    </span>
+                  </div>
+
+                  @if (nudgedThemeId() === item.release.themeId) {
+                    <span class="fx-level__bubble" role="status">
+                      {{ item.state === 'teaser' ? 'Ce niveau arrive bientôt, patience !' : 'Ce niveau est en cours de préparation.' }}
+                    </span>
+                  }
+                </button>
+              }
+            </div>
           }
-        }
-      </div>
-    </li>
-  </ol>
+        </section>
+      }
+
+      <!-- ── 2. Branchement ─────────────────────────────────────────────── -->
+      @case ('plug') {
+        <section class="fx-panel fx-panel--split" aria-labelledby="fx-plug-title">
+          <div class="fx-plug-art" aria-hidden="true">
+            <svg viewBox="0 0 320 170" class="fx-plug-svg">
+              <!-- Ordinateur -->
+              <rect class="pc-screen" x="10" y="24" width="118" height="80" rx="8" />
+              <rect class="pc-glass"  x="18" y="32" width="102" height="64" rx="4" />
+              <path class="pc-base" d="M0 112 h138 l-8 10 h-122 z" />
+              <rect class="pc-port" x="128" y="98" width="8" height="8" rx="2" />
+              <!-- Câble -->
+              <path class="cable" d="M136 102 C 175 102, 170 140, 205 140 S 232 128, 236 128" />
+              <g class="plug">
+                <rect class="plug__body" x="232" y="121" width="18" height="14" rx="4" />
+                <rect class="plug__tip"  x="249" y="124" width="8" height="8" rx="2" />
+              </g>
+              <!-- Boîte -->
+              <rect class="box-lid"  x="262" y="94" width="54" height="10" rx="5" />
+              <rect class="box-btn"  x="276" y="88" width="12" height="7" rx="3.5" />
+              <rect class="box-body" x="264" y="102" width="50" height="50" rx="10" />
+              <circle class="box-eye" cx="281" cy="124" r="3" />
+              <circle class="box-eye" cx="297" cy="124" r="3" />
+              <circle class="box-led" cx="268" cy="128" r="3" />
+            </svg>
+          </div>
+
+          <div class="fx-panel__content">
+            <h2 id="fx-plug-title" class="fx-panel__title">Branchez La Machititine à l'ordinateur</h2>
+            <ul class="fx-tips">
+              <li>
+                <span class="fx-tips__icon"><mat-icon aria-hidden="true">cable</mat-icon></span>
+                <span>Un câble USB-C <strong>de données</strong> : un câble de charge seule ne marche pas.</span>
+              </li>
+              <li>
+                <span class="fx-tips__icon"><mat-icon aria-hidden="true">usb</mat-icon></span>
+                <span>Branché <strong>directement</strong> sur l'ordinateur, sans multiprise USB si possible.</span>
+              </li>
+              <li>
+                <span class="fx-tips__icon"><mat-icon aria-hidden="true">web_asset_off</mat-icon></span>
+                <span>Fermez les autres onglets ou logiciels qui pourraient utiliser la boîte.</span>
+              </li>
+            </ul>
+            <div class="fx-actions">
+              <button class="fx-btn fx-btn--ghost" (click)="back()">
+                <mat-icon aria-hidden="true">arrow_back</mat-icon> Changer de niveau
+              </button>
+              <button class="fx-btn fx-btn--primary" (click)="confirmPlugged()">
+                <mat-icon aria-hidden="true">check</mat-icon> C'est branché !
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- ── 3. Lancement ───────────────────────────────────────────────── -->
+      @case ('install') {
+        @let item = selected()!;
+        <section class="fx-panel fx-panel--center" aria-labelledby="fx-install-title">
+          <div class="fx-picked">
+            @if (coverUrls().get(item.release.themeId); as cover) {
+              <img class="fx-picked__cover" [src]="cover" alt="" />
+            } @else {
+              <span class="fx-picked__emoji" aria-hidden="true">{{ item.release.emoji || '🎵' }}</span>
+            }
+            <span class="fx-picked__text">
+              <span class="fx-picked__kicker">{{ item.level ? 'Niveau ' + item.level : 'Niveau choisi' }}</span>
+              <strong id="fx-install-title">{{ item.name }}</strong>
+            </span>
+          </div>
+
+          <p class="fx-panel__text">
+            Cliquez sur le bouton, puis choisissez
+            « <strong>USB JTAG/serial debug unit</strong> » (ou « COM… » sous Windows) et validez avec « Connexion ».
+          </p>
+
+          @if (help(); as h) {
+            <div class="fx-alert fx-alert--warning" role="alert">
+              <mat-icon aria-hidden="true">info_outline</mat-icon>
+              <div>
+                <strong>{{ h.title }}</strong>
+                <ul class="fx-list">
+                  @for (s of h.steps; track s) { <li>{{ s }}</li> }
+                </ul>
+              </div>
+            </div>
+          }
+
+          <button class="fx-launch" (click)="flash()" [disabled]="!canFlash()">
+            <span class="fx-launch__ring" aria-hidden="true"></span>
+            <span class="fx-launch__ring fx-launch__ring--2" aria-hidden="true"></span>
+            <mat-icon aria-hidden="true">bolt</mat-icon>
+            <span>Installer</span>
+          </button>
+          @if (support() !== 'ok') {
+            <p class="fx-hint">Indisponible avec ce navigateur ou cet appareil (voir l'encadré plus haut).</p>
+          }
+
+          <button class="fx-btn fx-btn--ghost" (click)="back()">
+            <mat-icon aria-hidden="true">arrow_back</mat-icon> Retour
+          </button>
+        </section>
+      }
+
+      <!-- ── Installation en cours ──────────────────────────────────────── -->
+      @case ('working') {
+        <section class="fx-panel fx-panel--center" aria-labelledby="fx-working-title">
+          <h2 id="fx-working-title" class="sr-only">Installation en cours</h2>
+          <div class="fx-ring" [class.fx-ring--indeterminate]="status() === 'connecting'">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="fx-ring__track" cx="100" cy="100" r="88" />
+              <circle class="fx-ring__bar" cx="100" cy="100" r="88"
+                      [attr.stroke-dasharray]="ringLength"
+                      [attr.stroke-dashoffset]="status() === 'connecting' ? ringLength * 0.75 : ringOffset()" />
+            </svg>
+            <div class="fx-ring__center" role="status" aria-live="polite">
+              @if (status() === 'connecting') {
+                <mat-icon class="fx-ring__icon" aria-hidden="true">usb</mat-icon>
+                <span class="fx-ring__label">{{ progressMessage() || 'Connexion à la boîte…' }}</span>
+              } @else {
+                <span class="fx-ring__pct">{{ progress() }}<small>%</small></span>
+                <span class="sr-only">Progression de l'installation : {{ progress() }} %</span>
+              }
+            </div>
+          </div>
+
+          @if (status() === 'flashing') {
+            <div class="fx-fun" aria-live="polite">
+              @for (m of [funMessage()]; track m) {
+                <span class="fx-fun__msg">{{ m }}</span>
+              }
+            </div>
+          }
+
+          <p class="fx-warning">
+            <mat-icon aria-hidden="true">power</mat-icon>
+            <strong>Ne débranchez pas le câble</strong> pendant l'installation.
+          </p>
+        </section>
+      }
+
+      <!-- ── Terminé ────────────────────────────────────────────────────── -->
+      @case ('done') {
+        <section class="fx-panel fx-panel--center fx-panel--party" aria-labelledby="fx-done-title">
+          <app-confetti-burst />
+          <div class="fx-medal" aria-hidden="true">
+            <span class="fx-medal__glow"></span>
+            <mat-icon>check</mat-icon>
+          </div>
+          <h2 id="fx-done-title" class="fx-panel__title fx-panel__title--big" role="status">
+            {{ selected()?.name ?? 'Le niveau' }} est installé !
+          </h2>
+          <ol class="fx-next">
+            <li><span class="fx-next__n">1</span> Débranchez le câble USB.</li>
+            <li><span class="fx-next__n">2</span> La Machititine redémarre avec son nouveau niveau.</li>
+            <li><span class="fx-next__n">3</span> Appuyez sur le bouton… et que la partie commence !</li>
+          </ol>
+          <button class="fx-btn fx-btn--primary" (click)="restart()">
+            <mat-icon aria-hidden="true">auto_awesome</mat-icon> Installer un autre niveau
+          </button>
+        </section>
+      }
+
+      <!-- ── Erreur ─────────────────────────────────────────────────────── -->
+      @case ('error') {
+        <section class="fx-panel fx-panel--center" aria-labelledby="fx-error-title">
+          @if (help(); as h) {
+            <div class="fx-alert fx-alert--error" role="alert">
+              <mat-icon aria-hidden="true">error_outline</mat-icon>
+              <div>
+                <strong id="fx-error-title">{{ h.title }}</strong>
+                <ul class="fx-list">
+                  @for (s of h.steps; track s) { <li>{{ s }}</li> }
+                </ul>
+                @if (h.detail) {
+                  <p class="fx-detail">Détail technique : {{ h.detail }}</p>
+                }
+              </div>
+            </div>
+          }
+          <div class="fx-actions">
+            <button class="fx-btn fx-btn--ghost" (click)="backToLevels()">
+              <mat-icon aria-hidden="true">apps</mat-icon> Changer de niveau
+            </button>
+            <button class="fx-btn fx-btn--primary" (click)="retry()">
+              <mat-icon aria-hidden="true">refresh</mat-icon> Réessayer
+            </button>
+          </div>
+        </section>
+      }
+    }
+  </div>
 </div>

@@ -712,12 +712,12 @@ Mode de jeu du firmware : la machine joue le cri d'un animal à chaque appui bou
 
 ## Profils d'accès — groupes Cognito
 
-Le profil vient **uniquement** des groupes Cognito (claim `cognito:groups` du jeton), jamais d'un choix dans l'UI. L'app ne modifie jamais les groupes.
+Le profil vient **uniquement** des groupes Cognito (claim `cognito:groups` du jeton), jamais d'un choix dans l'UI. Le front ne modifie jamais les groupes ; seule écriture automatique : le trigger Cognito `postConfirmation` (`amplify/functions/post-confirmation/`) ajoute **tout nouveau compte inscrit** au groupe `FlashOnly` (uniquement `PostConfirmation_ConfirmSignUp`, pas sur « mot de passe oublié »). Les contributeurs sont promus à la main.
 
 | Profil | Groupe | Accès front | AppSync | S3 |
 |---|---|---|---|---|
 | contributeur | `StudioContributors` | toute l'app (routes historiques + `/flasher`) | tout | `images/`, `sounds/`, `themes/` : read/write/delete |
-| flash | `FlashOnly` | `/flasher` uniquement | `ImageTheme` + `Sound` en **lecture** | `images/*` en **get** seul |
+| flash | `FlashOnly` | `/flasher` uniquement | `ImageTheme`, `Sound`, `FlashRelease` en **lecture** | `images/*` et `themes/*` (couvertures) en **get** seul |
 | aucun | (aucun groupe reconnu) | `/acces-en-attente` | rien | rien |
 
 - **Membre des deux groupes → contributeur** : front (`resolveProfile`) et IAM (précédence = ordre de `USER_GROUPS` dans `amplify/auth/groups.ts`, contributeurs en premier, rôle mappé par jeton).
@@ -725,6 +725,14 @@ Le profil vient **uniquement** des groupes Cognito (claim `cognito:groups` du je
 - `publicApiKey` reste ouvert sur les modèles (seeds + workflow GitHub Actions). La clé est dans `amplify_outputs.json` servi au navigateur : risque connu, hors périmètre des groupes.
 - Gardes : `requireProfile(...)` / `homeRedirectGuard` (`src/app/services/profile.guard.ts`). Redirection vers `homeFor(profile)`, toujours autorisé au profil → pas de boucle. Non connecté → `/?next=<route>`, reprise après connexion (`App.afterSignIn`).
 - Parcours FlashOnly : `src/app/features/access/flasher/` (réutilise `FlashService`, aucune écriture AWS). Ne jamais y injecter `ChoreographyService` (lectures interdites à FlashOnly).
+
+### Espace flash — visibilité des thèmes
+
+- Modèle `FlashRelease` (clé = `themeId`) : une entrée par thème publié. `status` = `available` (flashable si une image est construite, sinon « en préparation ») ou `teaser` (verrouillé, « bientôt »). **Pas d'entrée = masqué.**
+- Réglage dans la Library (carte de thème → « Espace flash » : Masqué / À venir / Disponible), par un contributeur. Logique pure : `src/app/services/flash-catalog.ts`, service : `flash-catalog.service.ts`.
+- FlashOnly ne lit pas `ChoreographyTheme` : nom, emoji, description, couverture, position (= « niveau N » de la description) et nombre de cartes sont **recopiés** à la publication. Si le thème change, la Library propose « Mettre à jour la fiche ».
+- L'image flashée = la plus récente `ImageTheme` du thème (`choreographyThemeId`) : un Rebuild est pris en compte sans republier.
+- Un niveau `teaser` n'est jamais flashable, même s'il a une image.
 - Tests : `npm test` (profils, gardes, navigation, parcours flash) et `npm run test:backend` (règles AppSync générées + S3).
 
 ### Attribuer les groupes (manuel, admin AWS)

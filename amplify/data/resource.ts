@@ -68,6 +68,31 @@ export const schema = a.schema({
     })
     .authorization(allow => [allow.groups([CONTRIBUTORS_GROUP]), allow.publicApiKey()]),
 
+  // ── Catalogue de l'espace flash ─────────────────────────────────────────────
+  // Une entrée par thème publié auprès des comptes FlashOnly (clé = id du thème).
+  //   'available' → flashable (si une image est construite), 'teaser' → « bientôt ».
+  //   Pas d'entrée → thème masqué.
+  // FlashOnly ne lit pas ChoreographyTheme : nom, emoji, couverture… sont recopiés ici
+  // à la publication (instantané, resynchronisable depuis la Library).
+
+  FlashRelease: a
+    .model({
+      themeId:     a.id().required(),
+      status:      a.string().required(),   // 'available' | 'teaser'
+      title:       a.string().required(),
+      description: a.string(),
+      emoji:       a.string(),
+      coverS3Key:  a.string(),               // themes/{id}/cover.jpg
+      position:    a.integer(),              // ordre d'affichage (croissant)
+      itemCount:   a.integer(),              // nombre de cartes / sons
+    })
+    .identifier(['themeId'])
+    .authorization(allow => [
+      allow.groups([CONTRIBUTORS_GROUP]),
+      allow.groups([FLASH_ONLY_GROUP]).to(['read']),
+      allow.publicApiKey(),
+    ]),
+
   // ── Build jobs ──────────────────────────────────────────────────────────────
 
   BuildJob: a

@@ -9,7 +9,7 @@
     "test": "ng test",
     "seed": "tsx scripts/seed-library.ts",
     "seed-prod": "tsx scripts/seed-prod.ts",
-    "test:backend": "node --import tsx --test tests/backend-auth.test.ts"
+    "test:backend": "node --import tsx --test tests/backend-auth.test.ts tests/post-confirmation.test.ts"
   },
   "prettier": {
     "printWidth": 100,
@@ -49,6 +49,7 @@
     "@angular/compiler-cli": "^20.1.0",
     "@aws-amplify/backend": "^1.5.1",
     "@aws-amplify/backend-cli": "^1.8.3",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1196.0",
     "@tailwindcss/typography": "^0.5.19",
     "@types/aws-lambda": "^8.10.152",
     "@types/jasmine": "~5.1.0",
