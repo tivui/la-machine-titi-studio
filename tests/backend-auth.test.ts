@@ -34,7 +34,7 @@ describe('AppSync', () => {
     assert.ok(!/allow: private/.test(sdl), 'allow.authenticated() ne doit plus apparaître');
   });
 
-  for (const type of ['ImageTheme', 'Sound']) {
+  for (const type of ['ImageTheme', 'Sound', 'FlashRelease']) {
     it(`${type} : FlashOnly en lecture seule, contributeurs en accès complet`, () => {
       const rules = authRules(`type ${type} @model`);
       assert.match(rules, /\{allow: groups, groups: \["StudioContributors"\]\}/);
@@ -79,10 +79,10 @@ describe('Storage S3', () => {
     }
   });
 
-  it('FlashOnly : uniquement get sur images/*', () => {
+  it('FlashOnly : get sur images/* (firmware) et themes/* (couvertures), rien sur sounds/*', () => {
     assert.deepEqual(rulesFor('images/*', FLASH_ONLY_GROUP), ['get']);
+    assert.deepEqual(rulesFor('themes/*', FLASH_ONLY_GROUP), ['get']);
     assert.deepEqual(rulesFor('sounds/*', FLASH_ONLY_GROUP), []);
-    assert.deepEqual(rulesFor('themes/*', FLASH_ONLY_GROUP), []);
   });
 
   it('contributeurs : droits historiques conservés partout', () => {

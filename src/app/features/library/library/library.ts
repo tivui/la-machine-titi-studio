@@ -12,6 +12,10 @@ import { ChoreographyService } from '../../editor/services/choreography.service'
 import { ImageTheme } from '../models/image-theme';
 import { ChoreographyTheme } from '../../editor/models/choreography.model';
 import { TARGET_PEAK, formatGainDb } from '../../../services/sound-processing';
+import { FlashCatalogService } from '../../../services/flash-catalog.service';
+import {
+  VISIBILITY_OPTIONS, Visibility, isStale, itemCountFor, releaseFromTheme,
+} from '../../../services/flash-catalog';
 
 @Component({
   selector: 'app-library',
@@ -33,6 +37,7 @@ export class Library implements OnInit {
   private choreoSvc = inject(ChoreographyService);
   private router    = inject(Router);
   private snackBar  = inject(MatSnackBar);
+  private catalog   = inject(FlashCatalogService);
 
   loading       = this.service.loading;
   originalImage = computed(() => this.service.images().find(i => i.isOriginal));
@@ -71,6 +76,11 @@ export class Library implements OnInit {
     return map;
   });
 
+  // ── Espace flash (visibilité des thèmes pour les comptes FlashOnly) ──
+  readonly visibilityOptions = VISIBILITY_OPTIONS;
+  savingVisibility = signal<string | null>(null);
+  catalogError     = this.catalog.error;
+
   importing       = signal(false);
   buildingId      = signal<string | null>(null);
   themeImageUrls  = signal<Map<string, string>>(new Map());
@@ -100,6 +110,7 @@ export class Library implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.catalog.load();
     await this.buildSvc.loadJobs();
     // Démarrer le polling si des builds actifs existent
     if (this.buildSvc.activeJobs().length > 0) {
@@ -174,6 +185,50 @@ export class Library implements OnInit {
     const job = this.latestBuildForTheme(themeId);
     if (!job?.workflowRunId) return;
     window.open(`https://github.com/tivui/la-machine-titi/actions/runs/${job.workflowRunId}`, '_blank');
+  }
+
+  // ── Espace flash ────────────────────────────────────────────────────────────
+
+  visibilityOf(themeId: string): Visibility {
+    return this.catalog.visibilityOf(themeId);
+  }
+
+  private themeItemCount(themeId: string): number {
+    return itemCountFor(this.choreoSvc.choreos().filter(c => c.themeId === themeId).map(c => c.name));
+  }
+
+  /** Fiche publiée obsolète (thème renommé, nouvelle couverture, cartes ajoutées…). */
+  releaseStale(theme: ChoreographyTheme): boolean {
+    const release = this.catalog.byTheme().get(theme.id);
+    return !!release && isStale(release, theme, this.themeItemCount(theme.id));
+  }
+
+  async setVisibility(theme: ChoreographyTheme, visibility: Visibility, force = false): Promise<void> {
+    const current = this.visibilityOf(theme.id);
+    if ((visibility === current && !force) || this.savingVisibility()) return;
+
+    this.savingVisibility.set(theme.id);
+    try {
+      const release = visibility === 'hidden'
+        ? undefined
+        : releaseFromTheme(theme, visibility, this.themeItemCount(theme.id));
+      await this.catalog.setVisibility(theme.id, visibility, release);
+      const label = VISIBILITY_OPTIONS.find(o => o.value === visibility)!.label;
+      this.snackBar.open(
+        force ? `Fiche « ${theme.name} » mise à jour ✓` : `« ${theme.name} » : ${label.toLowerCase()} dans l'espace flash ✓`,
+        undefined, { duration: 3000 },
+      );
+    } catch (err) {
+      this.snackBar.open(
+        `Espace flash : ${err instanceof Error ? err.message : String(err)}`, 'OK', { duration: 8000 },
+      );
+    } finally {
+      this.savingVisibility.set(null);
+    }
+  }
+
+  openFlashSpace(): void {
+    this.router.navigate(['/flasher']);
   }
 
   // ── Sons ────────────────────────────────────────────────────────────────────

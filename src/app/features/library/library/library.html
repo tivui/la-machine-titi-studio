@@ -75,10 +75,17 @@
       <section class="lib-section">
         <div class="section-header">
           <span class="section-label">Mes thèmes</span>
-          <button mat-button class="section-link" (click)="goToEditor()">
-            <mat-icon>edit</mat-icon>
-            Éditeur
-          </button>
+          <div class="section-links">
+            <button mat-button class="section-link" (click)="openFlashSpace()"
+                    matTooltip="Voir l'espace flash tel que le voient les comptes FlashOnly">
+              <mat-icon>auto_awesome</mat-icon>
+              Espace flash
+            </button>
+            <button mat-button class="section-link" (click)="goToEditor()">
+              <mat-icon>edit</mat-icon>
+              Éditeur
+            </button>
+          </div>
         </div>
 
         <div class="themes-list">
@@ -129,6 +136,40 @@
                     </button>
                   }
                 </div>
+              </div>
+
+              <!-- Visibilité dans l'espace flash (comptes FlashOnly) -->
+              @let vis = visibilityOf(theme.id);
+              <div class="flash-vis">
+                <span class="flash-vis__label">
+                  <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+                  Espace flash
+                </span>
+                <div class="flash-vis__toggle" role="radiogroup"
+                     [attr.aria-label]="'Visibilité de ' + theme.name + ' dans l\'espace flash'">
+                  @for (opt of visibilityOptions; track opt.value) {
+                    <button type="button" role="radio" class="flash-vis__opt"
+                            [attr.data-vis]="opt.value"
+                            [class.flash-vis__opt--on]="vis === opt.value"
+                            [attr.aria-checked]="vis === opt.value"
+                            [disabled]="savingVisibility() === theme.id || !!catalogError()"
+                            [matTooltip]="opt.hint"
+                            (click)="setVisibility(theme, opt.value)">
+                      <mat-icon aria-hidden="true">{{ opt.icon }}</mat-icon>
+                      {{ opt.label }}
+                    </button>
+                  }
+                </div>
+                @if (savingVisibility() === theme.id) {
+                  <mat-spinner diameter="14" />
+                } @else if (vis !== 'hidden' && releaseStale(theme)) {
+                  <button mat-button class="flash-vis__sync" (click)="setVisibility(theme, vis, true)"
+                          matTooltip="Le thème a changé depuis sa publication (nom, couverture, cartes…) : republier la fiche">
+                    <mat-icon>sync</mat-icon> Mettre à jour la fiche
+                  </button>
+                } @else if (vis === 'available' && !image) {
+                  <span class="flash-vis__hint">Pas encore d'image : affiché « en préparation »</span>
+                }
               </div>
 
               <!-- Statut build -->

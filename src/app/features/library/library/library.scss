@@ -49,6 +49,8 @@
   margin-bottom: 0.75rem;
 }
 
+.section-links { display: flex; align-items: center; gap: 0.25rem; }
+
 .section-link {
   color: var(--yellow-dk) !important;
   font-size: 0.8125rem !important;
@@ -275,6 +277,87 @@
     align-items: center;
     cursor: help;
     mat-icon { font-size: 14px; height: 14px; width: 14px; }
+  }
+}
+
+// ── Visibilité espace flash ───────────────────────────────
+.flash-vis {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--tx-3);
+    mat-icon { font-size: 14px; width: 14px; height: 14px; color: var(--yellow-dk); }
+  }
+
+  // Contrôle segmenté 3 états
+  &__toggle {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border-radius: var(--radius-xl);
+    background: var(--bg-raised);
+    border: var(--bd-subtle);
+  }
+
+  &__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 26px;
+    padding: 0 0.7rem;
+    border: none;
+    border-radius: var(--radius-xl);
+    background: transparent;
+    color: var(--tx-3);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+
+    mat-icon { font-size: 14px; width: 14px; height: 14px; }
+
+    &:hover:not([disabled]):not(.flash-vis__opt--on) { background: rgba(0,0,0,0.05); color: var(--tx-1); }
+    &:focus-visible { outline: 2px solid var(--yellow-dk); outline-offset: 1px; }
+    &[disabled] { cursor: wait; }
+
+    &--on {
+      color: var(--tx-1);
+      background: var(--bg-card);
+      box-shadow: var(--sh-xs);
+    }
+    &--on[data-vis='teaser'] {
+      background: rgba(250,185,0,0.18);
+      color: var(--yellow-dk);
+    }
+    &--on[data-vis='available'] {
+      background: var(--yellow);
+      color: var(--tx-1);
+      box-shadow: var(--glow-orange);
+    }
+  }
+
+  &__sync {
+    color: var(--yellow-dk) !important;
+    font-size: 0.75rem !important;
+    font-family: inherit !important;
+    height: 26px;
+    mat-icon { font-size: 15px; width: 15px; height: 15px; }
+  }
+
+  &__hint {
+    font-size: 0.75rem;
+    color: var(--tx-3);
+    font-style: italic;
   }
 }
 
